@@ -27,7 +27,7 @@ A change is ready to merge only when **all** of the following are true:
 - [ ] `python manage.py check` reports 0 issues and `python manage.py makemigrations --check --dry-run` reports no missing migrations.
 - [ ] New behavior, bug fixes, and edge cases have tests (see §4.5).
 - [ ] At least one reviewer approved; changes touching security, grading, data model, or migrations need two approvals.
-- [ ] Documentation is updated when behavior, setup, URLs, environment variables, or architecture changes (`README.md`, `docs/`, `qa/README.md`).
+- [ ] Documentation is updated when behavior, setup, URLs, environment variables, or architecture changes (`README.md`, `docs/`).
 - [ ] If `static/` changed, `python manage.py collectstatic --noinput` was run so `staticfiles/` stays in sync.
 - [ ] No new third-party dependency or external service was introduced without an explicit decision recorded in the change description (the project is local-first; see `docs/ARCHITECTURE.md` §12).
 
@@ -221,13 +221,12 @@ ruff check .                 # project rules live in pyproject.toml
 ruff check . --fix           # apply safe fixes (review the diff!)
 vulture config Accounts_Module Attempts_Module Classes_Module Core_Module \
         Exams_Module Notifications_Module Questions_Module \
-        --exclude "migrations,__pycache__,qa,backups,staticfiles,tests*.py,seed_*.py"
+        --exclude "migrations,__pycache__,backups,staticfiles,tests*.py,seed_*.py"
 ```
 
 - `pyproject.toml` — Ruff rules (pyflakes, bugbear, pyupgrade, simplify, comprehensions, isort) and exclusions.
 - `.editorconfig` — UTF-8, LF, trailing-whitespace trimming, 4-space Python / 2-space web files.
 - `scripts/code_review.py` — project-specific checks: unused imports, debug leftovers (`print`, bare `except`, `console.log`, `debugger`), orphan templates/static assets, 700-line module budget, Django check/migrations, tests.
-- `qa/` — isolated QA settings, SEO crawl and browser smoke/screenshot helpers (see `qa/README.md`); not part of the application runtime.
 
 ---
 

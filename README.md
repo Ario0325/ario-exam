@@ -142,9 +142,7 @@ Questions_Module/     سؤال‌ها (۱۰ نوع، اعتبارسنجی payloa
 config/               تنظیمات جنگو (settings/base.py، dev.py، prod.py)، urls.py، wsgi.py، asgi.py
 templates/            قالب‌های HTML (base + partials + صفحات + قالب‌های ادمین اختصاصی)
 static/               CSS / JS / فونت / تصویر (منبع توسعه؛ خروجی collectstatic در staticfiles/)
-docs/                 همه‌ی مستندات و گزارش‌ها (فهرست در بخش «مستندات»)
-qa/                   ابزارهای QA (تنظیمات ایزوله، خزش سئو، اسموک مرورگر، بررسی بصری AI)
-benchmark/            هارنس بنچمارک و تست بار (ایزوله؛ خروجی‌ها در زمان اجرا ساخته می‌شوند)
+docs/                 همه‌ی مستندات (فهرست در بخش «مستندات»)؛ گزارش‌ها و اسناد تاریخی در docs/archive/
 scripts/              ابزارهای توسعه (code_review.py: گیت خودکار بازبینی کد)
 requirements.txt      وابستگی‌های اجرای برنامه
 requirements-dev.txt  ابزارهای اختیاری بازبینی کد (ruff، vulture)
@@ -152,7 +150,7 @@ pyproject.toml        قواعد lint پروژه (ruff)
 .env.example          نمونه‌ی متغیرهای محیطی
 ```
 
-پوشه‌ها و فایل‌های تولیدی/محلی (`staticfiles/`، `media/`، `_test_media/`، `db.sqlite3`، `.env`، `backups/`، `qa/screenshots/`، `qa/qa.sqlite3`، `benchmark/data/`، `benchmark/_vendor/`، `benchmark/tools/node_modules/`) در `.gitignore` هستند و در مخزن نگهداری نمی‌شوند. نقشه‌ی کامل ساختار و گزارش حجم در `docs/PROJECT_STRUCTURE.md` است.
+پوشه‌ها و فایل‌های تولیدی/محلی (`staticfiles/`، `media/`، `_test_media/`، `db.sqlite3`، `.env`، `backups/` و ابزارهای توسعه‌ی محلی) در `.gitignore` هستند و در مخزن نگهداری نمی‌شوند. نقشه‌ی کامل ساختار و گزارش حجم در `docs/PROJECT_STRUCTURE.md` است.
 
 ## دستورهای مدیریتی
 
@@ -176,7 +174,7 @@ python manage.py collectstatic      # جمع‌آوری استاتیک برای 
 - ارائه‌دهنده‌ی پیش‌فرض: FreeModel (سازگار با OpenAI) — `https://freemodel.in/v1`؛ تنظیمات با `AI_API_KEY`، `AI_BASE_URL` و `AI_MODEL` در `.env`.
 - بدون کلید همه‌ی بخش‌ها کار می‌کنند و فقط دکمه‌های هوش مصنوعی با پیام «پیکربندی نشده» غیرفعال می‌مانند (`AI_ENABLED=0` هم همان رفتار را می‌دهد).
 - کنترل مصرف: پرامپت فشرده با طرح‌واره‌ی فقط انواع انتخاب‌شده، دسته‌بندی پاسخ‌ها در تصحیح، سقف فراخوانی در بازه‌ی زمانی، سقف توکن روزانه و ثبت هر فراخوانی در `AIUsageLog`.
-- جزئیات کامل معماری، محدودیت‌ها و لایه‌های ایمنی در `docs/PRODUCT.md`، `docs/ARCHITECTURE.md` و `docs/FIXES_REPORT.md` آمده است.
+- جزئیات کامل معماری، محدودیت‌ها و لایه‌های ایمنی در `docs/PRODUCT.md`، `docs/ARCHITECTURE.md` و `docs/archive/FIXES_REPORT.md` آمده است.
 
 ## تست‌ها و کیفیت کد
 
@@ -215,15 +213,10 @@ gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 3
 | [`docs/PRODUCT.md`](docs/PRODUCT.md) | سند محصول و قابلیت‌ها |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | معماری بک‌اند و مسیر مقیاس‌پذیری |
 | [`docs/DESIGN.md`](docs/DESIGN.md) | سیستم طراحی «دقتِ آرام» |
-| [`docs/REDESIGN_PLAN.md`](docs/REDESIGN_PLAN.md) و [`docs/design-board.html`](docs/design-board.html) | طرح بازطراحی رابط |
 | [`docs/CODE_REVIEW.md`](docs/CODE_REVIEW.md) | استانداردها و چک‌لیست بازبینی کد |
-| [`docs/CODE_REVIEW_REPORT_2026-12-16.md`](docs/CODE_REVIEW_REPORT_2026-12-16.md) | گزارش بازبینی کد |
-| [`docs/SECURITY_AUDIT_2026-12-16.md`](docs/SECURITY_AUDIT_2026-12-16.md) | ممیزی امنیت |
-| [`docs/SEO_AUDIT_2026-12-16.md`](docs/SEO_AUDIT_2026-12-16.md) | ممیزی سئو |
-| [`docs/BENCHMARK_REPORT.md`](docs/BENCHMARK_REPORT.md) | بنچمارک UI/UX/سرعت و شبیه‌سازی ۲۰۰۰ کاربر همزمان |
-| [`docs/FIXES_REPORT.md`](docs/FIXES_REPORT.md) | مهاجرت به PostgreSQL، رفع یافته‌های بنچمارک و نتایج پس از اصلاح |
-| [`qa/README.md`](qa/README.md) | ابزارهای QA |
-| [`benchmark/README.md`](benchmark/README.md) | هارنس بنچمارک و تست بار |
+| [`docs/archive/`](docs/archive/) | اسناد تاریخی: گزارش بازبینی کد، ممیزی امنیت و سئو، گزارش بنچمارک و رفع اشکال، طرح بازطراحی |
+| [`docs/archive/BENCHMARK_REPORT.md`](docs/archive/BENCHMARK_REPORT.md) | بنچمارک UI/UX/سرعت و شبیه‌سازی ۲۰۰۰ کاربر همزمان |
+| [`docs/archive/FIXES_REPORT.md`](docs/archive/FIXES_REPORT.md) | مهاجرت به PostgreSQL، رفع یافته‌های بنچمارک و نتایج پس از اصلاح |
 
 ## امنیت
 

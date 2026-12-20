@@ -2,11 +2,11 @@
 
 > Version 1.1 · 2026-12-16 · Status: Revised for local-first operation
 > Scope: scalability and stability of the Django backend (`config/` and the seven `*_Module` apps)
-> Companion document: `docs/REDESIGN_PLAN.md` (frontend, completed)
+> Companion document: `docs/archive/REDESIGN_PLAN.md` (frontend, completed)
 >
 > **Revision 1.1 — Local-first scope decision.** The project runs locally and will not go online for now. Sections 3–9 describe the **future online target**; they are deliberately deferred. What was actually implemented now — using only SQLite and standard Django, with no Redis, Celery, PostgreSQL, object storage or external services — is documented in **§12**. The code keeps the future seams open (database-aware row locks, autosave v2 protocol, optional PostgreSQL switch).
 
-> **Post-implementation update (2026-12-20).** The project now also supports PostgreSQL (`ARIO_DB_BACKEND=postgres`), was migrated to a local PostgreSQL 17 instance for benchmarking, and fixed the P0/P1/P2 findings of the benchmark — see `docs/FIXES_REPORT.md` and `docs/BENCHMARK_REPORT.md`. Redis/Celery/object storage remain intentionally deferred; `docs/DEPLOYMENT.md` covers the production topology for a single-host deployment.
+> **Post-implementation update (2026-12-20).** The project now also supports PostgreSQL (`ARIO_DB_BACKEND=postgres`), was migrated to a local PostgreSQL 17 instance for benchmarking, and fixed the P0/P1/P2 findings of the benchmark — see `docs/archive/FIXES_REPORT.md` and `docs/archive/BENCHMARK_REPORT.md`. Redis/Celery/object storage remain intentionally deferred; `docs/DEPLOYMENT.md` covers the production topology for a single-host deployment.
 
 ---
 

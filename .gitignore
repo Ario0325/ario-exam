@@ -14,20 +14,10 @@ db.sqlite3
 /_test_media/
 .env
 
-# Local-only artifacts (QA isolated DB, backups, screenshots)
+# Local-only artifacts (backups and dev-only QA/benchmark harnesses)
 /backups/
-/qa/qa.sqlite3
-/qa/qa_media/
-/qa/screenshots/
-
-# Benchmark outputs (harness scripts are tracked; data/tools are regenerated)
-/benchmark/data/
-/benchmark/_vendor/
-/benchmark/staticfiles/
-/benchmark/prod_staticfiles/
-/benchmark/bench_media/
-/benchmark/bench.sqlite3*
-/benchmark/tools/node_modules/
+/qa/
+/benchmark/
 
 # Agent workspace data (memory, skill references)
 /.workbuddy-ai/
