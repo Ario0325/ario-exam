@@ -1,0 +1,197 @@
+{% extends "base_app.html" %}
+{% load static ario l10n %}
+
+{% block title %}داشبورد معلم | آریو{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}app-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/studio.css' %}">{% endblock %}
+{% block extra_js %}
+  <script defer src="{% static 'js/charts.js' %}"></script>
+  <script defer src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}
+{% block app_crumb %}پنل معلم{% endblock %}
+{% block app_heading %}داشبورد{% endblock %}
+
+{% block app_content %}
+  <div class="greeting">
+    <div>
+      <h1>سلام {{ user.full_name }}، کلاس چطور پیش می‌رود؟</h1>
+      <p><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-calendar"></use></svg><span>{{ today|jalali:"%A، %d %B %Y" }}</span><span class="dot-sep"></span>{{ stats.fresh|fa_digits }} پاسخ تازه و {{ needs_review_count|fa_digits }} مورد منتظر بررسی.</p>
+    </div>
+    <div class="greeting__actions">
+      <a class="btn btn-secondary btn--sm" href="{% url 'questions:bank' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-book"></use></svg>بانک سؤال</a>
+      <a class="btn btn-secondary btn--sm" href="{% url 'ai:studio' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg>طراحی با هوش مصنوعی</a>
+      <a class="btn btn-secondary btn--sm" href="{% url 'exams:teacher_dashboard' %}#recent"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bar-chart"></use></svg>گزارش‌ها</a>
+      <a class="btn btn-primary btn--sm" href="{% url 'exams:builder_new' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg>ساخت آزمون جدید</a>
+    </div>
+  </div>
+
+  {% if live_exam %}
+    <section class="spotlight" aria-labelledby="liveExamTitle">
+      <div class="spotlight__content">
+        <span class="spotlight__eyebrow"><span class="dot"></span>{% if live_exam.is_open %}در حال اجرا{% else %}آخرین آزمون{% endif %}</span>
+        <h2 id="liveExamTitle">{{ live_exam.title }}</h2>
+        <p>{{ live.responses|fa_digits }} پاسخ تا این لحظه ثبت شده{% if live.pending %} و {{ live.pending|fa_digits }} مورد منتظر تصحیح است{% endif %}. {% if live_exam.is_open %}{% if live.days_left %}مهلت شرکت تا {{ live.days_left|fa_digits }} روز دیگر ادامه دارد.{% else %}این آزمون بدون مهلت پایان است و دانشجویان می‌توانند در آن شرکت کنند.{% endif %}{% else %}این آزمون در حال حاضر برای شرکت باز نیست.{% endif %}</p>
+        <a class="btn btn-secondary" href="{% url 'exams:manage' live_exam.slug %}">مدیریت و دیدن نتایج<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+      </div>
+      <div class="spotlight__side">
+        <div class="countdown" aria-label="خلاصه‌ی آزمون در حال اجرا">
+          <div class="countdown__box"><span class="countdown__num">{{ live.responses|fa_digits }}</span><span class="countdown__label">پاسخ</span></div>
+          <div class="countdown__box"><span class="countdown__num">{{ live.pending|fa_digits }}</span><span class="countdown__label">نیاز به بررسی</span></div>
+          <div class="countdown__box"><span class="countdown__num">{{ live.days_left|fa_digits }}</span><span class="countdown__label">روز مانده</span></div>
+        </div>
+        <span class="countdown__caption"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg>{{ live.participants|fa_digits }} دانشجو تا این لحظه شرکت کرده‌اند</span>
+      </div>
+    </section>
+  {% endif %}
+
+  <div class="stat-grid" style="margin-top:14px">
+    <article class="stat-card">
+      <div class="stat-card__top"><span class="stat-card__label">آزمون‌های فعال</span><span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clipboard"></use></svg></span></div>
+      <div class="stat-card__value"><span data-count="{{ stats.active|unlocalize }}">{{ stats.active|fa_digits }}</span><span class="unit">آزمون</span></div>
+      <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trending-up"></use></svg>{{ stats.this_month|fa_digits }} آزمون این ماه</span><span>از {{ stats.exams|fa_digits }} آزمون</span></div>
+    </article>
+    <article class="stat-card">
+      <div class="stat-card__top"><span class="stat-card__label">پاسخ‌های دریافتی</span><span class="stat-icon stat-icon--teal"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg></span></div>
+      <div class="stat-card__value"><span data-count="{{ stats.completed|unlocalize }}">{{ stats.completed|fa_digits }}</span><span class="unit">پاسخ</span></div>
+      <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trending-up"></use></svg>{{ stats.fresh|fa_digits }} پاسخ تازه</span><span>۷ روز اخیر</span></div>
+    </article>
+    <article class="stat-card">
+      <div class="stat-card__top"><span class="stat-card__label">میانگین کلاس</span><span class="stat-icon stat-icon--violet"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-target"></use></svg></span></div>
+      <div class="stat-card__value"><span data-count="{{ stats.average20|unlocalize }}" data-decimals="1">{{ stats.average20|fa_num:1 }}</span><span class="unit">از ۲۰</span></div>
+      <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trending-up"></use></svg>{{ stats.average|fa_num:1 }}٪ میانگین درصدی</span><span>{{ stats.students|fa_digits }} دانشجو</span></div>
+    </article>
+    <article class="stat-card">
+      <div class="stat-card__top"><span class="stat-card__label">نرخ تکمیل</span><span class="stat-icon stat-icon--amber"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg></span></div>
+      <div class="stat-card__value"><span data-count="{{ stats.completion|unlocalize }}">{{ stats.completion|fa_digits }}</span><span class="unit">٪</span></div>
+      <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trending-up"></use></svg>{{ stats.published|fa_digits }} آزمون منتشرشده</span><span>میانگین کل آزمون‌ها</span></div>
+    </article>
+  </div>
+
+  <div class="dashboard-grid">
+    <section class="panel chart-panel span-8" aria-labelledby="perfTitle">
+      <div class="panel__head">
+        <div>
+          <h2 class="panel__title" id="perfTitle">عملکرد آزمون‌های اخیر</h2>
+          <p class="panel__sub">میانگین درصد نمره‌ی کلاس در هر آزمون</p>
+        </div>
+        <a class="panel-link" href="{% url 'exams:teacher_dashboard' %}#recent">تحلیل کامل<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+      </div>
+      <div class="chart-wrap">
+        {% if chart.values %}
+          <div class="chart" data-bar-chart data-highlight="{{ chart.highlight }}" data-max="100" data-suffix="٪" data-labels="{{ chart.labels|join:',' }}" data-values="{{ chart.values|join:',' }}" role="img" aria-label="میانگین نمره‌ی کلاس در آزمون‌های اخیر"></div>
+        {% else %}
+          <div class="empty-state" style="padding:32px 12px">
+            <span class="empty-state__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bar-chart"></use></svg></span>
+            <h3>هنوز پاسخی ثبت نشده</h3>
+            <p>بعد از شرکت اولین دانشجو در آزمون، تحلیل اینجا نمایش داده می‌شود.</p>
+            <a class="btn btn-primary btn--sm" href="{% url 'exams:builder_new' %}">ساخت آزمون</a>
+          </div>
+        {% endif %}
+      </div>
+      {% if chart.values %}
+        <div class="chart-legend">
+          <span><i class="legend-dot"></i>میانگین نمره‌ی کلاس</span>
+          {% if chart.weakest %}<span><i class="legend-dot legend-dot--amber"></i>پایین‌ترین آزمون: {{ chart.weakest }}</span>{% endif %}
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="attention-card span-4" aria-labelledby="attentionTitle" style="display:flex;flex-direction:column">
+      <h3 id="attentionTitle"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-triangle"></use></svg>نیازمند توجه</h3>
+      <p>مواردی که بهتر است امروز بررسی شوند.</p>
+      <div style="flex:1">
+        {% for attempt in needs_review %}
+          <a class="attention-item" href="{% url 'exams:manage' attempt.exam.slug %}?state=pending#panel-results" style="display:flex">
+            <span class="avatar {{ attempt.student.avatar_class }}">{{ attempt.student.initials }}</span>
+            <span class="attention-item__body"><span class="attention-item__title">{{ attempt.student.full_name }}</span><span class="attention-item__sub">{{ attempt.exam.title }} — {{ attempt.submitted_at|jalali:"%d %B" }}</span></span>
+            <span class="badge badge--rose">بررسی</span>
+          </a>
+        {% empty %}
+          <p class="muted text-sm" style="padding:8px 0">همه‌ی پاسخ‌ها بررسی شده‌اند؛ موردی برای تصحیح دستی باقی نمانده.</p>
+        {% endfor %}
+      </div>
+      <a class="btn btn-secondary btn--sm btn--block" href="{% if needs_review %}{% url 'exams:manage' needs_review.0.exam.slug %}?state=pending{% else %}{% url 'exams:teacher_dashboard' %}#recent{% endif %}">{% if needs_review %}بررسی پاسخ‌های دستی{% else %}دیدن آزمون‌ها{% endif %}<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+    </section>
+
+    <section class="panel exam-table-card span-8" id="recent" aria-labelledby="myExamsTitle">
+      <div class="panel__head">
+        <div><h2 class="panel__title" id="myExamsTitle">{% if archived_view %}بایگانی آزمون‌ها{% else %}آزمون‌های من{% endif %}</h2><p class="panel__sub">{% if archived_view %}آزمون‌هایی که از فهرست بیرون برده‌ای؛ کارنامه‌هایشان حفظ شده{% else %}وضعیت انتشار و خلاصه‌ی پاسخ‌ها{% endif %}</p></div>
+        <div class="tabs" role="group" aria-label="نوع فهرست آزمون‌ها">
+          <a class="tab{% if not archived_view %} is-active{% endif %}" {% if not archived_view %}aria-current="page"{% endif %} href="{% url 'exams:teacher_dashboard' %}">فعال<span class="tab-count">{{ active_count|fa_digits }}</span></a>
+          <a class="tab{% if archived_view %} is-active{% endif %}" {% if archived_view %}aria-current="page"{% endif %} href="{% url 'exams:teacher_dashboard' %}?view=archived">بایگانی<span class="tab-count">{{ archived_count|fa_digits }}</span></a>
+        </div>
+      </div>
+      <div class="table-wrap" role="region" tabindex="0" aria-label="جدول آزمون‌ها، قابل اسکرول افقی">
+        <table class="data-table">
+          <thead><tr><th scope="col">آزمون</th><th scope="col">وضعیت</th><th scope="col">پاسخ</th><th scope="col">میانگین</th><th scope="col"><span class="sr-only">عملیات</span></th></tr></thead>
+          <tbody>
+            {% for row in exam_rows %}
+              <tr>
+                <td>
+                  <span class="manage-exam-name">
+                    <span class="manage-exam-icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{{ row.exam.cover_icon }}"></use></svg></span>
+                    <span><strong>{{ row.exam.title }}</strong><span>{{ row.exam.question_count|fa_digits }} سؤال • {{ row.exam.duration_minutes|fa_digits }} دقیقه</span></span>
+                  </span>
+                </td>
+                <td><span class="pill-status {{ row.status_class }}"><span class="dot"></span>{{ row.status_label }}</span></td>
+                <td>{{ row.participants|fa_digits }}</td>
+                <td class="strong">{% if row.participants %}{{ row.average|fa_num:1 }}٪{% else %}<span class="faint">—</span>{% endif %}</td>
+                <td>
+                  <div class="table-actions">
+                    <form method="post" action="{% url 'exams:duplicate' row.exam.slug %}">
+                      {% csrf_token %}
+                      <button class="icon-btn" type="submit" aria-label="تکثیر آزمون {{ row.exam.title }} به‌صورت پیش‌نویس" title="تکثیر آزمون"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-copy"></use></svg></button>
+                    </form>
+                    <a class="icon-btn" href="{% url 'exams:builder_edit' row.exam.slug %}" aria-label="ویرایش آزمون {{ row.exam.title }}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-edit"></use></svg></a>
+                    <a class="icon-btn" href="{% url 'exams:manage' row.exam.slug %}" aria-label="نتایج آزمون {{ row.exam.title }}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bar-chart"></use></svg></a>
+                    {% if row.exam.is_archived %}
+                      {% if not row.exam.has_attempts %}
+                        <form method="post" action="{% url 'exams:delete' row.exam.slug %}" data-confirm="حذف همیشگی «{{ row.exam.title }}»؟ این آزمون و سؤال‌هایش پاک می‌شوند و بازگشتی ندارد.">
+                          {% csrf_token %}
+                          <button class="icon-btn icon-btn--danger" type="submit" aria-label="حذف همیشگی آزمون {{ row.exam.title }}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trash"></use></svg></button>
+                        </form>
+                      {% endif %}
+                      <form method="post" action="{% url 'exams:restore' row.exam.slug %}">
+                        {% csrf_token %}
+                        <button class="icon-btn" type="submit" aria-label="بازگردانی آزمون {{ row.exam.title }} از بایگانی"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-refresh"></use></svg></button>
+                      </form>
+                    {% else %}
+                      <form method="post" action="{% url 'exams:archive' row.exam.slug %}">
+                        {% csrf_token %}
+                        <button class="icon-btn" type="submit" aria-label="بایگانی آزمون {{ row.exam.title }}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-archive"></use></svg></button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5"><div class="empty-state" style="padding:28px 12px">{% if archived_view %}<h3>بایگانی خالی است</h3><p>آزمونی که دیگر لازم نداری را بایگانی کن تا کارنامه‌هایش حفظ بماند.</p>{% else %}<h3>هنوز آزمونی نساخته‌ای</h3><p>اولین آزمون را با ۱۰ نوع سؤال بساز و منتشر کن.</p><a class="btn btn-primary btn--sm" href="{% url 'exams:builder_new' %}">ساخت آزمون</a>{% endif %}</div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "partials/pager.html" with page_obj=page_obj label="آزمون‌های من" %}
+    </section>
+
+    <section class="panel span-4" aria-labelledby="activityTitle">
+      <div class="panel__head"><div><h2 class="panel__title" id="activityTitle">فعالیت اخیر</h2><p class="panel__sub">آنچه در کلاس گذشته</p></div></div>
+      <div class="panel__body">
+        <div class="activity">
+          {% for attempt in recent_attempts %}
+            <div class="activity-item">
+              <span class="activity-icon activity-icon--brand"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg></span>
+              <div class="activity-body">
+                <div class="activity-text"><strong>{{ attempt.student.full_name }}</strong> در آزمون <strong>{{ attempt.exam.title }}</strong> شرکت کرد.</div>
+                <div class="activity-time">{{ attempt.submitted_at|timesince }} پیش</div>
+              </div>
+            </div>
+          {% empty %}
+            <p class="muted text-sm">هنوز فعالیتی ثبت نشده است.</p>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="panel__foot"><a class="panel-link" href="{% url 'notifications:list' %}">همه‌ی اعلان‌ها<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a></div>
+    </section>
+  </div>
+{% endblock %}

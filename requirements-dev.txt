@@ -1,0 +1,4 @@
+# Optional development / review tools (not needed to run the app).
+# Install with:  pip install -r requirements-dev.txt
+ruff==0.17.7
+vulture==2.16

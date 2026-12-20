@@ -1,0 +1,11 @@
+{% load static %}
+{% if messages %}
+  <ul class="messagelist" data-adm-toasts>
+    {% for message in messages %}
+      <li class="{{ message.tags }}">
+        <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{% if 'success' in message.tags %}i-check-circle{% elif 'error' in message.tags %}i-x-circle{% elif 'warning' in message.tags %}i-alert-triangle{% else %}i-info{% endif %}"></use></svg>
+        <span>{{ message|capfirst }}</span>
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}

@@ -1,0 +1,647 @@
+{% extends "base_app.html" %}
+{% load static ario l10n %}
+
+{% block title %}مدیریت {{ exam.title }} | آریو{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}app-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/studio.css' %}">{% endblock %}
+{% block extra_js %}
+  <script defer src="{% static 'js/charts.js' %}"></script>
+  <script defer src="{% static 'js/manage.js' %}"></script>
+  <script defer src="{% static 'js/dashboard.js' %}"></script>
+  <script defer src="{% static 'js/ai.js' %}"></script>
+{% endblock %}
+{% block app_crumb %}مدیریت آزمون{% endblock %}
+{% block app_heading %}{{ exam.title }}{% endblock %}
+
+{% block app_content %}
+  <section class="manage-header" aria-labelledby="manageTitle">
+    <div class="manage-header__main">
+      <span class="manage-header__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{{ exam.cover_icon }}"></use></svg></span>
+      <div>
+        <h1 id="manageTitle">{{ exam.title }}</h1>
+        <div class="manage-header__meta">
+          <span class="pill-status {{ status_class }}"><span class="dot"></span>{{ status_label }}</span>
+          {% if exam.ends_at %}<span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-calendar"></use></svg>مهلت: {{ exam.ends_at|jalali:"%d %B %Y" }}</span>{% endif %}
+          <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-list-checks"></use></svg>{{ exam.question_count|fa_digits }} سؤال</span>
+          <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clock"></use></svg>{{ exam.duration_minutes|fa_digits }} دقیقه</span>
+          {% if exam.is_private %}
+            <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-lock"></use></svg>خصوصی — کد ورود: <strong dir="ltr">{{ exam.access_code }}</strong></span>
+          {% elif exam.is_class_only %}
+            <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg>مخصوص کلاس: {% for item in assigned_classes %}{{ item.name }}{% if not forloop.last %}، {% endif %}{% endfor %}</span>
+          {% else %}
+            <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-globe"></use></svg>{% if exam.status == 'published' %}لینک عمومی فعال{% else %}در دسترس دانشجویان نیست{% endif %}</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="manage-actions">
+      <a class="btn btn-secondary btn--sm" href="{% url 'exams:print' exam.slug %}" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-printer"></use></svg>برگه‌ی چاپی</a>
+      <button class="btn btn-secondary btn--sm" type="button" data-modal-open="previewModal"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-eye"></use></svg>پیش‌نمایش</button>
+      <button class="btn btn-secondary btn--sm" type="button" data-copy="{{ request.scheme }}://{{ request.get_host }}{% url 'exams:detail' exam.slug %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-link"></use></svg>کپی لینک</button>
+      <a class="btn btn-primary btn--sm" href="{% url 'exams:builder_edit' exam.slug %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-edit"></use></svg>ویرایش آزمون</a>
+    </div>
+  </section>
+
+  <section class="panel live-panel" id="livePanel" aria-labelledby="livePanelTitle" data-live-url="{% url 'exams:live' exam.slug %}">
+    <div class="panel__head">
+      <div>
+        <h2 class="panel__title" id="livePanelTitle"><span class="live-dot" aria-hidden="true"></span>پایش زنده‌ی آزمون</h2>
+        <p class="panel__sub">هر ۱۰ ثانیه خودکار به‌روز می‌شود — <span data-live-updated>—</span></p>
+      </div>
+      <span class="badge badge--green" data-live-badge><span class="dot"></span>زنده</span>
+    </div>
+    <div class="panel__body">
+      <div class="live-strip" aria-live="polite">
+        <div class="live-stat"><strong data-live-active>{{ active_count|fa_digits }}</strong><span>در حال انجام</span></div>
+        <div class="live-stat"><strong data-live-submitted>{{ stats.responses|fa_digits }}</strong><span>تحویل‌شده</span></div>
+        <div class="live-stat"><strong data-live-pending>{{ stats.pending|fa_digits }}</strong><span>در انتظار بازبینی</span></div>
+        <div class="live-stat"><strong data-live-participants>{{ stats.participants|fa_digits }}</strong><span>شرکت‌کننده</span></div>
+        <div class="live-stat"><strong data-live-integrity>{{ integrity_total|fa_digits }}</strong><span>رویداد یکپارچگی</span></div>
+      </div>
+      <div class="live-lists">
+        <div>
+          <h3 class="live-lists__title">در حال پاسخ‌دهی</h3>
+          <ul class="live-list" data-live-active-list>
+            {% for item in active_attempts %}
+              <li><span class="live-list__name">{{ item.attempt.student.full_name }}</span><span class="live-list__meta">{{ item.answered|fa_digits }} از {{ exam.question_count|fa_digits }} پاسخ{% if item.expired %} · مهلت تمام‌شده{% else %} · {{ item.remaining_text|fa_digits }} مانده{% endif %}</span></li>
+            {% empty %}
+              <li class="live-list__empty">در این لحظه کسی در حال پاسخ‌دهی نیست.</li>
+            {% endfor %}
+          </ul>
+        </div>
+        <div>
+          <h3 class="live-lists__title">آخرین تحویل‌ها</h3>
+          <ul class="live-list" data-live-recent-list>
+            {% for row in row_items %}{% if forloop.counter <= 4 %}
+              <li><span class="live-list__name">{{ row.attempt.student.full_name }}</span><span class="live-list__meta">{{ row.score20|fa_num:1 }} از ۲۰</span></li>
+            {% endif %}{% endfor %}
+            {% if not row_total %}<li class="live-list__empty">هنوز آزمونی تحویل داده نشده است.</li>{% endif %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div data-tabs>
+    <div class="tabs manage-tabs" role="tablist" aria-label="بخش‌های مدیریت آزمون">
+      <button class="tab is-active" id="tab-overview" type="button" role="tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview">نمای کلی</button>
+      <button class="tab" id="tab-questions" type="button" role="tab" aria-selected="false" aria-controls="panel-questions" data-tab="questions">سؤال‌ها<span class="tab-count">{{ exam.question_count|fa_digits }}</span></button>
+      <button class="tab" id="tab-results" type="button" role="tab" aria-selected="false" aria-controls="panel-results" data-tab="results">نتایج<span class="tab-count">{{ stats.responses|fa_digits }}</span></button>
+      <button class="tab" id="tab-analytics" type="button" role="tab" aria-selected="false" aria-controls="panel-analytics" data-tab="analytics">تحلیل</button>
+    </div>
+
+    <section class="manage-section" id="panel-overview" data-tab-panel="overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+      <div class="stat-grid">
+        <article class="stat-card">
+          <div class="stat-card__top"><span class="stat-card__label">میانگین نمره</span><span class="stat-icon stat-icon--violet"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-target"></use></svg></span></div>
+          <div class="stat-card__value"><span data-count="{{ stats.average20|unlocalize }}" data-decimals="1">{{ stats.average20|fa_num:1 }}</span><span class="unit">از ۲۰</span></div>
+          <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trending-up"></use></svg>{{ stats.average|fa_num:1 }}٪ میانگین درصدی</span><span>میانه: {{ stats.median|fa_num:1 }}٪</span></div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-card__top"><span class="stat-card__label">پاسخ‌های دریافتی</span><span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg></span></div>
+          <div class="stat-card__value"><span data-count="{{ stats.responses|unlocalize }}">{{ stats.responses|fa_digits }}</span><span class="unit">پاسخ</span></div>
+          <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trending-up"></use></svg>{{ stats.participants|fa_digits }} دانشجو</span><span>بالاترین: {{ stats.highest|fa_num:1 }}٪</span></div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-card__top"><span class="stat-card__label">نرخ قبولی</span><span class="stat-icon stat-icon--teal"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg></span></div>
+          <div class="stat-card__value"><span data-count="{{ stats.pass_rate|unlocalize }}">{{ stats.pass_rate|fa_digits }}</span><span class="unit">٪</span></div>
+          <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trending-up"></use></svg>پایین‌ترین: {{ stats.lowest|fa_num:1 }}٪</span><span>نمره‌ی {{ pass_score_20|fa_num:1 }} از ۲۰ به بالا</span></div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-card__top"><span class="stat-card__label">نیازمند بررسی</span><span class="stat-icon stat-icon--amber"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-triangle"></use></svg></span></div>
+          <div class="stat-card__value"><span data-count="{{ review_total|unlocalize }}">{{ review_total|fa_digits }}</span><span class="unit">پاسخ</span></div>
+          <div class="stat-card__foot"><span class="trend trend--flat"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clock"></use></svg>{{ stats.pending|fa_digits }} تلاش نیازمند بازبینی</span><span>در انتظار شما</span></div>
+        </article>
+      </div>
+
+      <div class="dashboard-grid">
+        <section class="panel chart-panel span-8" aria-labelledby="distTitle">
+          <div class="panel__head">
+            <div><h2 class="panel__title" id="distTitle">توزیع نمره‌ها</h2><p class="panel__sub">میانگین {{ stats.average|fa_num:1 }}٪ — میانه {{ stats.median|fa_num:1 }}٪ — بالاترین {{ stats.highest|fa_num:1 }}٪</p></div>
+            <a class="panel-link" href="#analytics">تحلیل کامل<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+          </div>
+          <div class="chart-wrap">
+            <div class="distribution" role="img" aria-label="توزیع درصد نمره‌های دانشجویان در پنج بازه">
+              {% for row in dist_rows %}
+                <div class="dist-col"><span class="dist-bar" style="height:{{ row.height }}%" title="{{ row.label }}: {{ row.count|fa_digits }} دانشجو"></span><span class="dist-label">{{ row.label }}</span></div>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="chart-legend">
+            <span><i class="legend-dot"></i>تعداد دانشجو در هر بازه</span>
+            <span><i class="legend-dot legend-dot--teal"></i>{{ stats.responses|fa_digits }} پاسخ ثبت‌شده</span>
+          </div>
+        </section>
+
+        <section class="panel span-4" aria-labelledby="infoTitle">
+          <div class="panel__head">
+            <div><h2 class="panel__title" id="infoTitle">اطلاعات آزمون</h2><p class="panel__sub">تنظیمات فعلی و زمان‌بندی</p></div>
+          </div>
+          <div class="panel__body">
+            <div class="info-list">
+              <div class="info-row"><span>وضعیت انتشار</span><span class="pill-status {{ status_class }}"><span class="dot"></span>{{ status_label }}</span></div>
+              <div class="info-row"><span>مدت پاسخ‌گویی</span><span>{{ exam.duration_minutes|fa_digits }} دقیقه</span></div>
+              <div class="info-row"><span>نمره‌ی کل</span><span>{{ exam.total_points|fa_digits }} نمره</span></div>
+              <div class="info-row"><span>تعداد مجاز شرکت</span><span>{% if exam.attempts_allowed %}{{ exam.attempts_allowed|fa_digits }} بار{% else %}نامحدود{% endif %}</span></div>
+              <div class="info-row"><span>شیوه‌ی تصحیح</span><span>خودکار + بازبینی دستی</span></div>
+              <div class="info-row"><span>نمره‌ی قبولی</span><span>{{ pass_score_20|fa_num:1 }} از ۲۰ ({{ exam.pass_percent|fa_digits }}٪)</span></div>
+              <div class="info-row"><span>جریمه‌ی پاسخ غلط</span><span>{% if exam.wrong_penalty %}{{ exam.wrong_penalty|fa_digits }}٪ امتیاز سؤال{% else %}بدون جریمه{% endif %}</span></div>
+              <div class="info-row"><span>دسترسی</span><span>{% if exam.is_private %}خصوصی با کد ورود{% elif exam.is_class_only %}فقط اعضای کلاس{% else %}لینک عمومی{% endif %}</span></div>
+              <div class="info-row"><span>پایش یکپارچگی</span><span>{% if exam.integrity_monitor %}فعال{% else %}خاموش{% endif %}</span></div>
+              {% if exam.starts_at %}<div class="info-row"><span>شروع آزمون</span><span>{{ exam.starts_at|jalali:"%d %B %Y" }}</span></div>{% endif %}
+              {% if exam.ends_at %}<div class="info-row"><span>پایان آزمون</span><span>{{ exam.ends_at|jalali:"%d %B %Y" }}</span></div>{% endif %}
+            </div>
+            {% if exam.starts_at and exam.ends_at %}
+              <div style="margin-top:16px">
+                <div class="row-between" style="font-size:10.5px;color:var(--faint);margin-bottom:6px"><span>پیشرفت مهلت شرکت</span><span>{{ deadline_progress|fa_digits }}٪</span></div>
+                <div class="progress progress--amber" role="progressbar" aria-label="پیشرفت مهلت شرکت" aria-valuenow="{{ deadline_progress }}" aria-valuemin="0" aria-valuemax="100"><span data-progress="{{ deadline_progress }}" style="width:{{ deadline_progress }}%"></span></div>
+              </div>
+            {% endif %}
+          </div>
+          <div class="panel__foot"><a class="panel-link" href="{% url 'exams:builder_edit' exam.slug %}">ویرایش تنظیمات آزمون<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a></div>
+        </section>
+
+        <section class="panel span-12" aria-labelledby="accessTitle">
+          <div class="panel__head">
+            <div><h2 class="panel__title" id="accessTitle">دسترسی، کلاس و برگه‌ی چاپی</h2><p class="panel__sub">کنترل کنید چه کسانی این آزمون را می‌بینند و نسخه‌ی کاغذی بگیرید</p></div>
+            <a class="panel-link" href="{% url 'exams:print' exam.slug %}" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-printer"></use></svg>برگه‌ی چاپی + کلید پاسخ</a>
+          </div>
+          <div class="panel__body">
+            <div class="access-grid">
+              <div class="access-box">
+                <h3><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-lock"></use></svg>وضعیت دسترسی</h3>
+                {% if exam.is_private %}
+                  <p class="text-sm">این آزمون خصوصی است و در کاتالوگ عمومی دیده نمی‌شود. کد ورود:</p>
+                  <div class="code-chip"><strong dir="ltr">{{ exam.access_code }}</strong><button class="icon-btn" type="button" data-copy="{{ exam.access_code }}" aria-label="کپی کد ورود"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-copy"></use></svg></button></div>
+                  <p class="text-xs faint">لینک مستقیم: <span dir="ltr">{{ request.scheme }}://{{ request.get_host }}{% url 'exams:detail' exam.slug %}</span></p>
+                {% elif exam.is_class_only %}
+                  <p class="text-sm">این آزمون فقط برای اعضای کلاس‌های زیر قابل مشاهده و شرکت است:</p>
+                  <div class="row" style="gap:6px;flex-wrap:wrap">
+                    {% for item in assigned_classes %}<span class="badge badge--brand">{{ item.name }} ({{ item.member_count|fa_digits }} دانشجو)</span>{% endfor %}
+                  </div>
+                {% else %}
+                  <p class="text-sm">این آزمون عمومی است و همه‌ی دانشجویان می‌توانند آن را در کاتالوگ ببینند.</p>
+                {% endif %}
+                <p class="text-xs faint" style="margin-top:8px">کد ورود و حالت خصوصی را از <a class="panel-link" href="{% url 'exams:builder_edit' exam.slug %}">ویرایش آزمون</a> تغییر دهید.</p>
+              </div>
+              <div class="access-box">
+                <h3><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg>اختصاص به کلاس</h3>
+                {% if assigned_classes %}
+                  <ul class="access-list">
+                    {% for item in assigned_classes %}
+                      <li>
+                        <span><strong>{{ item.name }}</strong> <span class="faint text-xs">کد عضویت: <span dir="ltr">{{ item.code }}</span></span></span>
+                        <form method="post" action="{% url 'exams:class_remove' exam.slug item.pk %}">
+                          {% csrf_token %}
+                          <button class="btn btn-ghost btn--sm" type="submit">حذف اختصاص</button>
+                        </form>
+                      </li>
+                    {% endfor %}
+                  </ul>
+                {% else %}
+                  <p class="text-sm">به هیچ کلاسی اختصاص ندارد.</p>
+                {% endif %}
+                {% if available_classes %}
+                  <form class="access-assign" method="post" action="{% url 'exams:class_assign' exam.slug %}">
+                    {% csrf_token %}
+                    <select class="select" name="classroom" aria-label="انتخاب کلاس" required>
+                      <option value="">انتخاب کلاس…</option>
+                      {% for item in available_classes %}<option value="{{ item.pk }}">{{ item.name }} ({{ item.member_count|fa_digits }} دانشجو)</option>{% endfor %}
+                    </select>
+                    <button class="btn btn-secondary btn--sm" type="submit">اختصاص به کلاس</button>
+                  </form>
+                {% else %}
+                  <p class="text-xs faint" style="margin-top:8px">کلاس دیگری برای اختصاص نیست؛ از <a class="panel-link" href="{% url 'classes:teacher_list' %}">بخش کلاس‌ها</a> کلاس تازه بساز.</p>
+                {% endif %}
+              </div>
+              <div class="access-box">
+                <h3><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield-check"></use></svg>یکپارچگی و قوانین نمره</h3>
+                <ul class="access-facts">
+                  <li><span>پایش یکپارچگی</span><strong>{% if exam.integrity_monitor %}فعال — خروج از تب و کپی ثبت می‌شود{% else %}خاموش{% endif %}</strong></li>
+                  <li><span>نمره‌ی قبولی</span><strong>{{ pass_score_20|fa_num:1 }} از ۲۰</strong></li>
+                  <li><span>جریمه‌ی پاسخ غلط</span><strong>{% if exam.wrong_penalty %}{{ exam.wrong_penalty|fa_digits }}٪ امتیاز سؤال{% else %}ندارد{% endif %}</strong></li>
+                  <li><span>تعداد مجاز شرکت</span><strong>{% if exam.attempts_allowed %}{{ exam.attempts_allowed|fa_digits }} بار{% else %}نامحدود{% endif %}</strong></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel span-7" aria-labelledby="hardTitle">
+          <div class="panel__head">
+            <div><h2 class="panel__title" id="hardTitle">سخت‌ترین سؤال‌ها</h2><p class="panel__sub">بر اساس درصد پاسخ صحیح دانشجویان</p></div>
+            <a class="panel-link" href="#analytics">تحلیل نوع سؤال<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+          </div>
+          <div class="panel__body" style="padding-top:8px">
+            <div class="analysis-list">
+              {% for row in hardest %}
+                <div class="analysis-item">
+                  <div class="analysis-q"><span class="num">{{ forloop.counter|fa_digits }}</span>{{ row.question.stem|truncatechars:70 }}</div>
+                  <div class="analysis-rate"><div class="progress {{ row.progress }}"><span data-progress="{{ row.rate }}" style="width:{{ row.rate }}%"></span></div><span>{{ row.rate|fa_digits }}٪</span></div>
+                  <span class="badge {{ row.badge }}">{{ row.label }}</span>
+                </div>
+              {% empty %}
+                <p class="muted text-sm">بعد از ثبت پاسخ‌ها، سخت‌ترین سؤال‌ها اینجا مشخص می‌شوند.</p>
+              {% endfor %}
+            </div>
+          </div>
+        </section>
+
+        <section class="panel span-5" aria-labelledby="reviewTitle">
+          <div class="panel__head">
+            <div><h2 class="panel__title" id="reviewTitle">در انتظار بررسی</h2><p class="panel__sub">پاسخ‌های تشریحی و نیازمند داوری</p></div>
+            <span class="badge badge--amber">{{ review_total|fa_digits }} مورد</span>
+          </div>
+          <div class="panel__body" style="padding-top:8px">
+            {% for pending in review_preview %}
+              <div class="attention-item">
+                <span class="avatar avatar--sm {{ pending.answer.attempt.student.avatar_class }}">{{ pending.answer.attempt.student.initials }}</span>
+                <span class="attention-item__body"><span class="attention-item__title">{{ pending.answer.attempt.student.full_name }}</span><span class="attention-item__sub">سؤال {{ pending.number|fa_digits }} — {{ pending.answer.question.get_type_display }}</span></span>
+                <a class="badge badge--rose" href="?state=pending#panel-results">بررسی</a>
+              </div>
+            {% empty %}
+              <p class="muted text-sm">موردی برای بررسی دستی وجود ندارد.</p>
+            {% endfor %}
+          </div>
+          <div class="panel__foot"><a class="panel-link" href="?state=pending#panel-results">دیدن در جدول نتایج<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="manage-section" id="panel-questions" data-tab-panel="questions" role="tabpanel" aria-labelledby="tab-questions" tabindex="0" hidden>
+      <div class="panel">
+        <div class="panel__head">
+          <div><h2 class="panel__title">سؤال‌های آزمون</h2><p class="panel__sub">{{ exam.question_count|fa_digits }} سؤال — مجموع {{ exam.total_points|fa_digits }} نمره — تصحیح خودکار فعال</p></div>
+          <a class="panel-link" href="{% url 'exams:builder_edit' exam.slug %}">ویرایش در آزمون‌ساز<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+        </div>
+        <div class="panel__body">
+          <div class="sub-toolbar">
+            <div class="input-group">
+              <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-search"></use></svg>
+              <input class="input" type="search" placeholder="جست‌وجو در متن یا نوع سؤال…" aria-label="جست‌وجوی سؤال" autocomplete="off" data-questions-search>
+            </div>
+            <span class="text-xs faint" data-questions-count>{{ exam.question_count|fa_digits }} سؤال نمایش داده می‌شود</span>
+          </div>
+          <div class="table-wrap" role="region" tabindex="0" aria-label="جدول سؤال‌ها، قابل اسکرول افقی">
+            <table class="data-table">
+              <thead><tr><th scope="col">#</th><th scope="col">سؤال</th><th scope="col">نوع</th><th scope="col">امتیاز</th><th scope="col">پاسخ صحیح</th><th scope="col">نیاز به بررسی</th><th scope="col"><span class="sr-only">عملیات</span></th></tr></thead>
+              <tbody data-questions-body>
+                {% for row in question_rows %}
+                  <tr data-question-row data-text="{{ row.question.stem }}" data-type-label="{{ row.question.get_type_display }}">
+                    <td>{{ forloop.counter|fa_digits }}</td>
+                    <td><strong>{{ row.question.stem|truncatechars:60 }}</strong>{% if row.question.topic %}<span class="text-xs faint" style="display:block">{{ row.question.topic }}</span>{% endif %}</td>
+                    <td><span class="badge badge--neutral">{{ row.question.get_type_display }}</span></td>
+                    <td>{{ row.question.points|fa_digits }}</td>
+                    <td>{{ row.correct|fa_digits }} از {{ row.answered|fa_digits }} ({{ row.rate|fa_digits }}٪)</td>
+                    <td>{% if row.pending %}<span class="badge badge--amber">{{ row.pending|fa_digits }}</span>{% else %}<span class="faint">—</span>{% endif %}</td>
+                    <td><div class="table-actions"><a class="icon-btn" href="{% url 'exams:builder_edit' exam.slug %}" aria-label="ویرایش سؤال {{ forloop.counter }}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-edit"></use></svg></a></div></td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="7"><div class="empty-state"><h3>سؤالی ثبت نشده</h3><p>از آزمون‌ساز سؤال‌های آزمون را اضافه کن.</p></div></td></tr>
+                {% endfor %}
+                <tr data-questions-empty hidden><td colspan="7"><div class="empty-state"><span class="empty-state__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-search"></use></svg></span><h3>سؤالی پیدا نشد</h3><p>عبارت جست‌وجو را تغییر بده.</p></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="manage-section" id="panel-results" data-tab-panel="results" role="tabpanel" aria-labelledby="tab-results" tabindex="0" hidden>
+      {% if integrity_total %}
+        <div class="alert alert--rose">
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-triangle"></use></svg>
+          <div><strong>{{ integrity_total|fa_digits }} رویداد یکپارچگی</strong> در {{ integrity_flagged|fa_digits }} تلاش ثبت شده است (خروج از تب، کپی یا چسباندن). این نشانه‌ها کمکی برای قضاوت شماست، نه اثبات تقلب.</div>
+        </div>
+      {% endif %}
+      {% if review_total %}
+        <div class="alert alert--amber">
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-triangle"></use></svg>
+          <div><strong>{{ review_total|fa_digits }} پاسخ نیازمند بررسی است.</strong> پاسخ‌های تشریحی و بارگذاری‌شده تا زمان داوری در وضعیت «در انتظار بررسی» می‌مانند.</div>
+        </div>
+      {% endif %}
+
+      <div class="panel" id="activePanel">
+        <div class="panel__head">
+          <div><h2 class="panel__title">تلاش‌های در حال انجام</h2><p class="panel__sub">مهلت تلاش دانشجویان را در صورت نیاز تمدید کنید؛ «دکمه‌ی نجات» برای قطعی اینترنت یا غیبت</p></div>
+          <span class="badge badge--brand">{{ active_count|fa_digits }} در حال انجام</span>
+        </div>
+        <div class="panel__body">
+          {% if active_attempts %}
+            <div class="table-wrap" role="region" tabindex="0" aria-label="جدول تلاش‌های در حال انجام، قابل اسکرول افقی">
+              <table class="data-table">
+                <thead><tr><th scope="col">دانشجو</th><th scope="col">پیشرفت</th><th scope="col">مهلت باقی‌مانده</th><th scope="col">تمدید مهلت</th></tr></thead>
+                <tbody>
+                  {% for item in active_attempts %}
+                    <tr>
+                      <td>
+                        <span class="avatar-row">
+                          <span class="avatar avatar--sm {{ item.attempt.student.avatar_class }}">{{ item.attempt.student.initials }}</span>
+                          <span class="avatar-row__meta"><span class="avatar-row__name">{{ item.attempt.student.full_name }}</span><span class="avatar-row__sub">{{ item.attempt.student.email }}</span></span>
+                        </span>
+                      </td>
+                      <td>{{ item.answered|fa_digits }} از {{ exam.question_count|fa_digits }} پاسخ{% if item.integrity %}<span class="badge badge--rose" style="margin-inline-start:6px">{{ item.integrity.total|fa_digits }} هشدار</span>{% endif %}</td>
+                      <td>{% if item.expired %}<span class="badge badge--rose">مهلت تمام‌شده</span>{% else %}<strong dir="ltr">{{ item.remaining_text|fa_digits }}</strong>{% endif %}</td>
+                      <td>
+                        <form class="inline-extend" method="post" action="{% url 'exams:extend_attempt' item.attempt.pk %}">
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{{ request.get_full_path }}#panel-results">
+                          <select class="select select--sm" name="minutes" aria-label="مدت تمدید برای {{ item.attempt.student.full_name }}">
+                            <option value="5">۵ دقیقه</option>
+                            <option value="10" selected>۱۰ دقیقه</option>
+                            <option value="15">۱۵ دقیقه</option>
+                            <option value="30">۳۰ دقیقه</option>
+                          </select>
+                          <button class="btn btn-secondary btn--sm" type="submit"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clock"></use></svg>تمدید</button>
+                        </form>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="muted text-sm">در این لحظه هیچ دانشجویی در حال پاسخ‌دهی نیست.</p>
+          {% endif %}
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel__head">
+          <div><h2 class="panel__title">نتایج دانشجویان</h2><p class="panel__sub">{{ stats.responses|fa_digits }} پاسخ ثبت‌شده — {{ stats.participants|fa_digits }} دانشجو</p></div>
+          <a class="panel-link" href="#analytics">تحلیل نمره‌ها<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+        </div>
+        <div class="panel__body">
+          <form class="sub-toolbar" method="get" action="{% url 'exams:manage' exam.slug %}" role="search">
+            <div class="input-group">
+              <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-search"></use></svg>
+              <input class="input" type="search" name="student" value="{{ results_query }}" placeholder="جست‌وجوی نام یا ایمیل دانشجو…" aria-label="جست‌وجوی دانشجو" autocomplete="off">
+            </div>
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              <select class="select" name="state" aria-label="فیلتر وضعیت پاسخ" data-auto-submit>
+                <option value="all" {% if results_state == 'all' %}selected{% endif %}>همه‌ی وضعیت‌ها</option>
+                <option value="reviewed" {% if results_state == 'reviewed' %}selected{% endif %}>بررسی‌شده</option>
+                <option value="pending" {% if results_state == 'pending' %}selected{% endif %}>در انتظار بررسی</option>
+              </select>
+              <button class="btn btn-secondary btn--sm" type="submit">اعمال</button>
+              <a class="btn btn-secondary btn--sm" href="{% url 'exams:results_csv' exam.slug %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-download"></use></svg>خروجی CSV</a>
+            </div>
+          </form>
+          <div class="table-wrap" role="region" tabindex="0" aria-label="جدول نتایج، قابل اسکرول افقی">
+            <table class="data-table">
+              <caption class="sr-only">نتایج پاسخ‌دهندگان به آزمون {{ exam.title }}</caption>
+              <thead>
+                <tr><th scope="col">دانشجو</th><th scope="col">نمره</th><th scope="col">زمان صرف‌شده</th><th scope="col">وضعیت</th><th scope="col">پاسخنامه</th><th scope="col">یکپارچگی</th><th scope="col"><span class="sr-only">عملیات</span></th></tr>
+              </thead>
+              <tbody data-results-body>
+                {% for row in row_items %}
+                  <tr>
+                    <td>
+                      <span class="avatar-row">
+                        <span class="avatar avatar--sm {{ row.attempt.student.avatar_class }}">{{ row.attempt.student.initials }}</span>
+                        <span class="avatar-row__meta"><span class="avatar-row__name">{{ row.attempt.student.full_name }}</span><span class="avatar-row__sub">{{ row.attempt.student.email }}{% if row.extra %} · <span class="badge badge--brand">+{{ row.extra|fa_digits }} فرصت</span>{% endif %}</span></span>
+                      </span>
+                    </td>
+                    <td><span class="score-pill score-pill--{{ row.pill }}">{{ row.score20|fa_num:1 }}</span></td>
+                    <td>{{ row.elapsed_text|fa_digits }}</td>
+                    <td>{% if row.pending %}<span class="badge badge--amber"><span class="dot"></span>در انتظار بررسی</span>{% else %}<span class="badge badge--green"><span class="dot"></span>بررسی‌شده</span>{% endif %}</td>
+                    <td class="faint">{{ row.answered|fa_digits }} از {{ exam.question_count|fa_digits }}</td>
+                    <td>
+                      {% if row.integrity %}
+                        <span class="badge badge--rose" title="خروج از تب: {{ row.integrity.tab_hidden|fa_digits }} · کپی: {{ row.integrity.copy|fa_digits }} · چسباندن: {{ row.integrity.paste|fa_digits }}">
+                          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield"></use></svg>
+                          {{ row.integrity.total|fa_digits }} هشدار
+                        </span>
+                        <span class="text-xs faint" style="display:block;margin-top:3px">تب: {{ row.integrity.tab_hidden|fa_digits }} · کپی: {{ row.integrity.copy|fa_digits }} · پیست: {{ row.integrity.paste|fa_digits }}</span>
+                      {% else %}<span class="faint">—</span>{% endif %}
+                    </td>
+                    <td>
+                      <div class="table-actions">
+                        <form method="post" action="{% url 'exams:grant_attempt' exam.slug row.attempt.student_id %}" data-confirm="یک فرصت شرکت اضافه برای {{ row.attempt.student.full_name }} ثبت شود؟ به دانشجو اطلاع داده می‌شود.">
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{{ request.get_full_path }}#panel-results">
+                          <button class="icon-btn" type="submit" aria-label="اعطای فرصت مجدد به {{ row.attempt.student.full_name }}" title="اعطای فرصت مجدد"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-refresh"></use></svg></button>
+                        </form>
+                        <a class="icon-btn" href="{% url 'attempts:result' row.attempt.pk %}" aria-label="دیدن کارنامه‌ی {{ row.attempt.student.full_name }}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-eye"></use></svg></a>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+                <tr {% if row_total %}hidden{% endif %}>
+                  <td colspan="7">
+                    <div class="empty-state">
+                      <span class="empty-state__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg></span>
+                      <h3>نتیجه‌ای پیدا نشد</h3>
+                      <p>{% if results_query or results_state != 'all' %}نام یا ایمیل دیگری را جست‌وجو کنید یا فیلتر وضعیت را تغییر دهید.{% else %}هنوز هیچ دانشجویی در این آزمون شرکت نکرده است.{% endif %}</p>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-pagination">
+            <span aria-live="polite">
+              {% if row_total %}نمایش {{ row_items.start_index|fa_digits }} تا {{ row_items.end_index|fa_digits }} از {{ row_total|fa_digits }} پاسخ{% else %}نتیجه‌ای پیدا نشد{% endif %}
+            </span>
+            {% include "partials/pager.html" with page_obj=row_items label="نتایج" %}
+          </div>
+        </div>
+      </div>
+
+      {% if review_total %}
+        <div class="panel" style="margin-top:16px">
+          <div class="panel__head">
+            <div><h2 class="panel__title">داوری پاسخ‌های دستی</h2><p class="panel__sub">امتیاز هر پاسخ را ثبت کن تا کارنامه‌ی دانشجو نهایی شود.</p></div>
+            <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+              <span class="badge badge--amber">{{ review_total|fa_digits }} پاسخ</span>
+              {% if ai_configured %}
+                <form method="post" action="{% url 'exams:ai_grade' exam.slug %}" data-ai-busy>
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}#panel-results">
+                  <button class="btn btn-primary btn--sm" type="submit" data-confirm="پاسخ‌های تشریحی در انتظار بررسی با هوش مصنوعی تصحیح شوند؟ نمره‌ها را می‌توانی بعداً دستی اصلاح کنی.">
+                    <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg><span data-ai-label>تصحیح خودکار با هوش مصنوعی</span>
+                  </button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+          <div class="panel__body">
+            <div style="display:grid;gap:14px">
+              {% for pending in review_items %}
+                <form method="post" action="{% url 'exams:manual_grade' pending.answer.pk %}" style="border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--surface-2)">
+                  {% csrf_token %}
+                  <div class="row-between" style="gap:10px;flex-wrap:wrap;margin-bottom:8px">
+                    <strong>{{ pending.answer.attempt.student.full_name }} — سؤال {{ pending.number|fa_digits }}</strong>
+                    <span class="badge badge--neutral">{{ pending.answer.question.get_type_display }} • {{ pending.answer.question.points|fa_digits }} امتیاز</span>
+                  </div>
+                  <p class="text-sm" style="margin-bottom:10px;line-height:2">{% if pending.blank %}<span class="faint">دانشجو برای این سؤال پاسخی ثبت نکرده است؛ اگر سؤال تشریحی است نمره‌ی صفر را ثبت کن.</span>{% else %}{{ pending.text|linebreaksbr }}{% endif %}</p>
+                  {% if pending.answer.file %}<p class="text-sm"><a class="panel-link" href="{% url 'attempts:file' pending.answer.attempt_id pending.answer.pk %}" rel="noopener">دانلود فایل پاسخ</a></p>{% endif %}
+                  <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+                    <label class="text-xs faint" for="points-{{ pending.answer.pk }}">امتیاز</label>
+                    <input class="input" id="points-{{ pending.answer.pk }}" type="number" name="points" min="0" max="{{ pending.answer.question.points }}" step="0.25" value="{{ pending.answer.awarded_points|default:0|unlocalize }}" style="max-width:110px" required>
+                    <input class="input" type="text" name="feedback" placeholder="بازخورد برای دانشجو (اختیاری)" style="flex:1;min-width:180px">
+                    <button class="btn btn-primary btn--sm" type="submit">ثبت امتیاز</button>
+                  </div>
+                </form>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="table-pagination">
+            <span aria-live="polite">نمایش {{ review_items.start_index|fa_digits }} تا {{ review_items.end_index|fa_digits }} از {{ review_total|fa_digits }} پاسخ</span>
+            {% if review_items.paginator.num_pages > 1 %}
+              <nav class="pager" aria-label="صفحه‌بندی پاسخ‌های دستی">
+                {% if review_items.has_previous %}
+                  <a class="btn btn-secondary btn--sm" href="?{% query_replace rp=review_items.previous_page_number %}#panel-results"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-chevron-right"></use></svg>قبلی</a>
+                {% else %}
+                  <span class="btn btn-secondary btn--sm is-disabled" aria-disabled="true"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-chevron-right"></use></svg>قبلی</span>
+                {% endif %}
+                <span>صفحه‌ی {{ review_items.number|fa_digits }} از {{ review_items.paginator.num_pages|fa_digits }}</span>
+                {% if review_items.has_next %}
+                  <a class="btn btn-secondary btn--sm" href="?{% query_replace rp=review_items.next_page_number %}#panel-results">بعدی<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-chevron-left"></use></svg></a>
+                {% else %}
+                  <span class="btn btn-secondary btn--sm is-disabled" aria-disabled="true">بعدی<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-chevron-left"></use></svg></span>
+                {% endif %}
+              </nav>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+
+      {% if ai_graded_total %}
+        <div class="panel" style="margin-top:16px">
+          <div class="panel__head">
+            <div><h2 class="panel__title">بازبینی تصحیح هوش مصنوعی</h2><p class="panel__sub">نمره و بازخورد را بررسی کن؛ اگر لازم بود همین‌جا اصلاحش کن.</p></div>
+            <span class="badge badge--brand">{{ ai_graded_total|fa_digits }} پاسخ</span>
+          </div>
+          <div class="panel__body">
+            <div style="display:grid;gap:14px">
+              {% for graded in ai_graded_items %}
+                <form method="post" action="{% url 'exams:manual_grade' graded.answer.pk %}" style="border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--surface-2)">
+                  {% csrf_token %}
+                  <div class="row-between" style="gap:10px;flex-wrap:wrap;margin-bottom:8px">
+                    <strong>{{ graded.answer.attempt.student.full_name }} — سؤال {{ graded.number|fa_digits }}</strong>
+                    <span class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+                      <span class="badge badge--neutral">{{ graded.answer.question.get_type_display }} • {{ graded.answer.question.points|fa_digits }} امتیاز</span>
+                      <span class="badge {% if graded.low %}badge--amber{% else %}badge--brand{% endif %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg>هوش مصنوعی{% if graded.answer.ai_confidence is not None %} • اطمینان {{ graded.answer.ai_confidence|fa_digits }}٪{% endif %}{% if graded.low %} • اطمینان کم{% endif %}</span>
+                    </span>
+                  </div>
+                  <p class="text-sm" style="margin-bottom:10px;line-height:2">{% if graded.blank %}<span class="faint">دانشجو برای این سؤال پاسخی ثبت نکرده است.</span>{% else %}{{ graded.text|linebreaksbr }}{% endif %}</p>
+                  <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+                    <label class="text-xs faint" for="ai-points-{{ graded.answer.pk }}">امتیاز</label>
+                    <input class="input" id="ai-points-{{ graded.answer.pk }}" type="number" name="points" min="0" max="{{ graded.answer.question.points }}" step="0.25" value="{{ graded.answer.awarded_points|default:0|unlocalize }}" style="max-width:110px" required>
+                    <input class="input" type="text" name="feedback" value="{{ graded.answer.feedback }}" placeholder="بازخورد برای دانشجو" style="flex:1;min-width:180px" aria-label="بازخورد برای {{ graded.answer.attempt.student.full_name }}">
+                    <button class="btn btn-primary btn--sm" type="submit">ثبت بازبینی</button>
+                  </div>
+                </form>
+              {% endfor %}
+            </div>
+          </div>
+          {% if ai_graded_items.paginator.num_pages > 1 %}
+            <div class="table-pagination">
+              <span aria-live="polite">نمایش {{ ai_graded_items.start_index|fa_digits }} تا {{ ai_graded_items.end_index|fa_digits }} از {{ ai_graded_total|fa_digits }} پاسخ</span>
+              <nav class="pager" aria-label="صفحه‌بندی پاسخ‌های تصحیح‌شده با هوش مصنوعی">
+                {% if ai_graded_items.has_previous %}
+                  <a class="btn btn-secondary btn--sm" href="?{% query_replace ap=ai_graded_items.previous_page_number %}#panel-results"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-chevron-right"></use></svg>قبلی</a>
+                {% endif %}
+                <span>صفحه‌ی {{ ai_graded_items.number|fa_digits }} از {{ ai_graded_items.paginator.num_pages|fa_digits }}</span>
+                {% if ai_graded_items.has_next %}
+                  <a class="btn btn-secondary btn--sm" href="?{% query_replace ap=ai_graded_items.next_page_number %}#panel-results">بعدی<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-chevron-left"></use></svg></a>
+                {% endif %}
+              </nav>
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="manage-section" id="panel-analytics" data-tab-panel="analytics" role="tabpanel" aria-labelledby="tab-analytics" tabindex="0" hidden>
+      <div class="dashboard-grid" style="margin-top:0">
+        <section class="panel chart-panel span-7" aria-labelledby="trendTitle">
+          <div class="panel__head">
+            <div><h2 class="panel__title" id="trendTitle">روند شرکت در آزمون</h2><p class="panel__sub">تعداد پاسخ‌های ثبت‌شده در ۷ روز گذشته</p></div>
+            <span class="pill-status {{ status_class }}"><span class="dot"></span>{{ status_label }}</span>
+          </div>
+          <div class="chart-wrap">
+            <div class="chart" data-line-chart data-primary-label="پاسخ‌های دریافتی" data-labels="{{ trend.labels|join:',' }}" data-values="{{ trend.values|join:',' }}"></div>
+          </div>
+        </section>
+
+        <section class="panel span-5" aria-labelledby="qualityTitle">
+          <div class="panel__head">
+            <div><h2 class="panel__title" id="qualityTitle">شاخص‌های کیفیت آزمون</h2><p class="panel__sub">محاسبه‌شده بر پایه‌ی {{ stats.responses|fa_digits }} پاسخ</p></div>
+          </div>
+          <div class="panel__body">
+            <div class="info-list">
+              <div class="info-row"><span>میانگین درصدی</span><span>{{ stats.average|fa_num:1 }}٪</span></div>
+              <div class="info-row"><span>میانه</span><span>{{ stats.median|fa_num:1 }}٪</span></div>
+              <div class="info-row"><span>بالاترین نمره</span><span>{{ stats.highest|fa_num:1 }}٪</span></div>
+              <div class="info-row"><span>پایین‌ترین نمره</span><span>{{ stats.lowest|fa_num:1 }}٪</span></div>
+              <div class="info-row"><span>نرخ قبولی</span><span>{{ stats.pass_rate|fa_digits }}٪</span></div>
+              <div class="info-row"><span>پاسخ‌های نیازمند بررسی</span><span>{{ review_total|fa_digits }}</span></div>
+            </div>
+            {% if hardest %}
+              <div class="alert alert--brand" style="margin-top:16px">
+                <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg>
+                <div>سخت‌ترین سؤال این آزمون «{{ hardest.0.question.stem|truncatechars:50 }}» با نرخ پاسخ صحیح {{ hardest.0.rate|fa_digits }}٪ است؛ بازبینی متن آن را در نظر بگیر.</div>
+              </div>
+            {% endif %}
+          </div>
+        </section>
+
+        <section class="panel span-12" aria-labelledby="typeTitle">
+          <div class="panel__head">
+            <div><h2 class="panel__title" id="typeTitle">عملکرد بر اساس نوع سؤال</h2><p class="panel__sub">میانگین درصد پاسخ صحیح در هر نوع سؤال</p></div>
+          </div>
+          <div class="panel__body" style="padding-top:8px">
+            <div class="analysis-list">
+              {% for row in type_rows %}
+                <div class="analysis-item">
+                  <div class="analysis-q"><span class="num">{{ row.count|fa_digits }}</span>{{ row.type }}</div>
+                  <div class="analysis-rate"><div class="progress {{ row.progress }}"><span data-progress="{{ row.rate }}" style="width:{{ row.rate }}%"></span></div><span>{{ row.rate|fa_digits }}٪</span></div>
+                  <span class="badge {{ row.badge }}">{{ row.label }}</span>
+                </div>
+              {% empty %}
+                <p class="muted text-sm">پس از ثبت پاسخ‌ها، تحلیل نوع سؤال نمایش داده می‌شود.</p>
+              {% endfor %}
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+{% endblock %}
+
+{% block body_end %}
+  <dialog class="modal modal--lg" id="previewModal" aria-labelledby="previewTitle">
+    <div class="modal__card">
+      <div class="modal__head">
+        <div>
+          <h2 class="modal__title" id="previewTitle">پیش‌نمایش آزمون</h2>
+          <p class="modal__sub">این همان چیزی است که دانشجویان پیش از شروع می‌بینند.</p>
+        </div>
+        <button class="icon-btn modal__close" type="button" data-modal-close aria-label="بستن"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg></button>
+      </div>
+      <div class="modal__body">
+        <div class="start-summary">
+          <div><strong>{{ exam.question_count|fa_digits }}</strong><span>سؤال</span></div>
+          <div><strong>{{ exam.duration_minutes|fa_digits }}</strong><span>دقیقه</span></div>
+          <div><strong>{{ exam.total_points|fa_digits }}</strong><span>امتیاز</span></div>
+        </div>
+        <p class="muted" style="font-size:12.5px;line-height:2;margin-bottom:14px">{{ exam.description|default:"توضیحی برای این آزمون ثبت نشده است." }}</p>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          {% for row in type_rows %}<span class="badge badge--neutral">{{ row.type }}</span>{% endfor %}
+        </div>
+        <ul class="start-rules" style="margin-top:16px">
+          <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clock"></use></svg>شمارش معکوس از لحظه‌ی شروع فعال می‌شود و پاسخ‌ها خودکار ذخیره می‌شوند.</li>
+          <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-lock"></use></svg>{% if exam.shuffle_questions or exam.shuffle_options %}ترتیب سؤال‌ها یا گزینه‌ها برای هر دانشجو متفاوت است.{% else %}ترتیب سؤال‌ها و گزینه‌ها برای همه یکسان است.{% endif %}</li>
+          <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-globe"></use></svg>شرکت با لینک عمومی و بدون نیاز به پرداخت انجام می‌شود.</li>
+        </ul>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn-ghost" type="button" data-modal-close>بستن</button>
+        <a class="btn btn-secondary" href="{% url 'exams:detail' exam.slug %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-external"></use></svg>صفحه‌ی دانشجو</a>
+        <a class="btn btn-primary" href="{% url 'exams:builder_edit' exam.slug %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-edit"></use></svg>ویرایش آزمون</a>
+      </div>
+    </div>
+  </dialog>
+{% endblock %}

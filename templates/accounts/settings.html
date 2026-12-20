@@ -1,0 +1,382 @@
+{% extends "base_app.html" %}
+{% load static ario %}
+
+{% block title %}تنظیمات حساب | آریو{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block extra_js %}<script defer src="{% static 'js/settings.js' %}"></script>{% endblock %}
+{% block app_crumb %}تنظیمات{% endblock %}
+{% block app_heading %}تنظیمات حساب{% endblock %}
+
+{% block app_content %}
+<div class="page-head">
+          <div>
+            <h1 class="page-head__title">حساب تو، به سبک خودت</h1>
+            <p class="page-head__sub">پروفایل، ظاهر، اعلان‌ها و امنیت حسابت را از همین‌جا مدیریت کن.</p>
+          </div>
+          <div class="page-head__actions">
+            <span class="badge badge--green"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg>حساب رایگان — بدون پرداخت</span>
+          </div>
+        </div>
+
+        <div class="settings-layout">
+          <nav class="settings-nav" aria-label="بخش‌های تنظیمات">
+            <a class="is-active" href="#profile" data-settings-link><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-user"></use></svg>پروفایل</a>
+            <a href="#appearance" data-settings-link><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sun"></use></svg>ظاهر و تم</a>
+            <a href="#notifications" data-settings-link><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bell"></use></svg>اعلان‌ها</a>
+            <a href="#security" data-settings-link><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield"></use></svg>امنیت</a>
+            <a href="#account" data-settings-link><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sliders"></use></svg>حساب کاربری</a>
+          </nav>
+
+          <div class="settings-main">
+            <!-- Profile -->
+            <section class="settings-section" id="profile" aria-labelledby="profileTitle">
+              <div class="settings-section__head">
+                <div>
+                  <h2 id="profileTitle">پروفایل عمومی</h2>
+                  <p>این اطلاعات در کارنامه‌ها و صفحه‌ی نتایج به معلم نمایش داده می‌شود.</p>
+                </div>
+                <span class="badge badge--neutral">قابل ویرایش</span>
+              </div>
+
+              <div class="settings-profile">
+                <span class="avatar avatar--xl {{ user.avatar_class }}" data-avatar-preview aria-hidden="true">{% if user.avatar %}<img src="{{ user.avatar.url }}" alt="{{ user.full_name }}">{% else %}{{ user.initials }}{% endif %}</span>
+                <div class="settings-profile__meta">
+                  <strong data-profile-name>{{ user.full_name }}</strong>
+                  <span>{{ user.role_label }}{% if user.major %} — {{ user.major }}{% endif %} • عضو از {{ user.date_joined|jalali:"%Y/%m" }}</span>
+                  <div class="settings-profile__actions">
+                    <input type="file" id="avatarInput" name="avatar" form="profileForm" accept="image/png,image/jpeg,image/webp" hidden data-avatar-input>
+                    <label class="btn btn-secondary btn--sm" for="avatarInput"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-upload"></use></svg>بارگذاری عکس</label>
+                    <button class="btn btn-ghost btn--sm" type="button" data-avatar-remove><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trash"></use></svg>حذف عکس</button>
+                  </div>
+                  <p class="text-xs faint" style="margin-top:8px">JPG یا PNG تا ۲ مگابایت — پیشنهاد ما تصویری مربعی است.</p>
+                </div>
+              </div>
+
+              {% if profile_form.errors %}
+                <div class="form-alert" role="alert" style="margin-bottom:16px"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-circle"></use></svg><div><span>برخی فیلدها نیازمند اصلاح هستند؛ موارد مشخص‌شده را بررسی کنید.</span><ul style="margin:6px 0 0;padding-inline-start:18px">{% for field in profile_form %}{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}{% endfor %}{% for error in profile_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul></div></div>
+              {% endif %}
+              <form id="profileForm" method="post" action="{% url 'accounts:settings' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="profile">
+                <input type="hidden" name="remove_avatar" id="removeAvatar" value="0">
+                <div class="form-grid">
+                  <div class="field">
+                    <label class="label" for="profileName">نام و نام خانوادگی <span class="req">*</span></label>
+                    <input class="input" id="profileName" name="full_name" type="text" value="{{ profile_form.full_name.value|default_if_none:'' }}" autocomplete="name" required>
+                  </div>
+                  <div class="field">
+                    <label class="label" for="profileEmail">ایمیل <span class="req">*</span></label>
+                    <input class="input" id="profileEmail" name="email" type="email" dir="ltr" value="{{ profile_form.email.value|default_if_none:'' }}" autocomplete="email" required>
+                  </div>
+                  <div class="field">
+                    <label class="label" for="profileStudentId">شماره دانشجویی</label>
+                    <input class="input" id="profileStudentId" name="student_code" type="text" dir="ltr" value="{{ profile_form.student_code.value|default_if_none:'' }}" inputmode="numeric" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label class="label" for="profileMajor">رشته تحصیلی</label>
+                    <select class="select" id="profileMajor" name="major">
+                      <option value="">انتخاب رشته…</option>
+                      <option value="مهندسی کامپیوتر"{% if profile_form.major.value == 'مهندسی کامپیوتر' %} selected{% endif %}>مهندسی کامپیوتر</option>
+                      <option value="مهندسی برق"{% if profile_form.major.value == 'مهندسی برق' %} selected{% endif %}>مهندسی برق</option>
+                      <option value="مهندسی صنایع"{% if profile_form.major.value == 'مهندسی صنایع' %} selected{% endif %}>مهندسی صنایع</option>
+                      <option value="ریاضی کاربردی"{% if profile_form.major.value == 'ریاضی کاربردی' %} selected{% endif %}>ریاضی کاربردی</option>
+                      <option value="علوم داده"{% if profile_form.major.value == 'علوم داده' %} selected{% endif %}>علوم داده</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label class="label" for="profileCity">شهر</label>
+                    <input class="input" id="profileCity" name="city" type="text" value="{{ profile_form.city.value|default_if_none:'' }}" autocomplete="address-level2">
+                  </div>
+                  <div class="field">
+                    <label class="label" for="profileBirth">تاریخ تولد</label>
+                    <input class="input" id="profileBirth" name="birth_date" type="text" value="{{ user.birth_date|jalali }}" inputmode="numeric" placeholder="۱۳۸۲/۰۵/۱۲" autocomplete="bday">
+                  </div>
+                  <div class="field field--full">
+                    <label class="label" for="profileBio">درباره‌ی من</label>
+                    <textarea class="textarea textarea--sm" id="profileBio" name="bio" rows="3" maxlength="600" data-bio>{{ profile_form.bio.value|default_if_none:'' }}</textarea>
+                    <div class="row-between">
+                      <span class="text-xs faint">این متن در پروفایل عمومی نمایش داده می‌شود.</span>
+                      <span class="text-xs faint" data-bio-count>۰ از ۶۰۰</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button class="btn btn-ghost" type="reset">بازگردانی</button>
+                  <button class="btn btn-primary" type="submit"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg>ذخیره‌ی تغییرات</button>
+                </div>
+              </form>
+            </section>
+
+            <!-- Appearance -->
+            <section class="settings-section" id="appearance" aria-labelledby="appearanceTitle">
+              <div class="settings-section__head">
+                <div>
+                  <h2 id="appearanceTitle">ظاهر و تم</h2>
+                  <p>تم مناسب چشمت را انتخاب کن؛ انتخاب خودکار با تنظیمات سیستم‌عامل هماهنگ می‌شود.</p>
+                </div>
+              </div>
+
+              <fieldset style="border:0;margin:0;padding:0">
+                <legend class="label" style="margin-bottom:10px">تم نمایش</legend>
+                <div class="theme-options">
+                  <label class="theme-option">
+                    <input type="radio" name="themeChoice" value="light" data-theme-choice>
+                    <span class="theme-option__preview" aria-hidden="true">
+                      <span class="theme-preview__side"><span></span><span></span><span></span></span>
+                      <span class="theme-preview__main"><span></span><span></span><span></span><span></span></span>
+                    </span>
+                    <span class="theme-option__label"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sun"></use></svg>روشن</span>
+                  </label>
+                  <label class="theme-option theme-option--dark">
+                    <input type="radio" name="themeChoice" value="dark" data-theme-choice>
+                    <span class="theme-option__preview" aria-hidden="true">
+                      <span class="theme-preview__side"><span></span><span></span><span></span></span>
+                      <span class="theme-preview__main"><span></span><span></span><span></span><span></span></span>
+                    </span>
+                    <span class="theme-option__label"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-moon"></use></svg>تاریک</span>
+                  </label>
+                  <label class="theme-option theme-option--system">
+                    <input type="radio" name="themeChoice" value="system" data-theme-choice>
+                    <span class="theme-option__preview" aria-hidden="true">
+                      <span class="theme-preview__side"><span></span><span></span><span></span></span>
+                      <span class="theme-preview__main"><span></span><span></span><span></span></span>
+                    </span>
+                    <span class="theme-option__label"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-monitor"></use></svg>خودکار</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="settings-row" style="margin-top:18px">
+                <div class="settings-row__text">
+                  <strong>تم بر اساس زمان روز</strong>
+                  <span>در صورت انتخاب تم خودکار، روشنایی صفحه را از تنظیمات سیستم‌عامل هماهنگ کن.</span>
+                </div>
+                <span class="badge badge--brand"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg>هماهنگ با سیستم</span>
+              </div>
+            </section>
+
+            <!-- Notifications -->
+            <section class="settings-section" id="notifications" aria-labelledby="notificationsTitle">
+              <div class="settings-section__head">
+                <div>
+                  <h2 id="notificationsTitle">اعلان‌ها</h2>
+                  <p>انتخاب کن چه خبرهایی داخل آریو برایت ساخته شود؛ همین چهار مورد روی حسابت ذخیره می‌شوند.</p>
+                </div>
+                <span class="badge badge--green"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bell"></use></svg><span data-pref-count>{{ prefs_form.enabled_count|fa_digits }} از ۴ فعال</span></span>
+              </div>
+
+              <form id="prefsForm" method="post" action="{% url 'accounts:settings' %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="notifications">
+                <div class="settings-row">
+                  <div class="settings-row__text">
+                    <strong>یادآوری آزمون‌ها</strong>
+                    <span>اگر آزمونی که نشان کرده‌ای یا در آن شرکت کرده‌ای به مهلت نزدیک شود، یادآوری می‌کنم.</span>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" name="notify_reminder" value="on"{% if prefs_form.notify_reminder.value %} checked{% endif %} aria-label="یادآوری آزمون‌ها" data-pref-toggle="notify_reminder">
+                    <span class="switch__track"></span>
+                  </label>
+                </div>
+                <div class="settings-row">
+                  <div class="settings-row__text">
+                    <strong>آماده‌شدن کارنامه</strong>
+                    <span>هر وقت تصحیح آزمون تمام شود و نتیجه‌ات آماده باشد خبر می‌دهم.</span>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" name="notify_result" value="on"{% if prefs_form.notify_result.value %} checked{% endif %} aria-label="اعلان آماده‌شدن کارنامه" data-pref-toggle="notify_result">
+                    <span class="switch__track"></span>
+                  </label>
+                </div>
+                <div class="settings-row">
+                  <div class="settings-row__text">
+                    <strong>رویدادهای آزمون</strong>
+                    <span>انتشار آزمونی که منتظرش بودی؛ و اگر معلم باشی، شرکت و ارسال پاسخ در آزمون‌هایت.</span>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" name="notify_exam" value="on"{% if prefs_form.notify_exam.value %} checked{% endif %} aria-label="اعلان تغییرات آزمون" data-pref-toggle="notify_exam">
+                    <span class="switch__track"></span>
+                  </label>
+                </div>
+                <div class="settings-row">
+                  <div class="settings-row__text">
+                    <strong>سایر خبرهای آریو</strong>
+                    <span>پیام‌های عمومی و درون‌برنامه‌ای که در زنگوله‌ی اعلان‌ها نمایش داده می‌شوند.</span>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" name="notify_system" value="on"{% if prefs_form.notify_system.value %} checked{% endif %} aria-label="اعلان‌های عمومی" data-pref-toggle="notify_system">
+                    <span class="switch__track"></span>
+                  </label>
+                </div>
+                <div class="settings-row">
+                  <div class="settings-row__text">
+                    <strong>هشدارهای امنیتی</strong>
+                    <span>تلاش‌های ناموفق ورود و تغییرات مهم حساب — برای محافظت از تو همیشه فعال است.</span>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" checked disabled aria-label="هشدارهای امنیتی، همیشه فعال">
+                    <span class="switch__track"></span>
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button class="btn btn-primary" type="submit"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg>ذخیره‌ی اعلان‌ها</button>
+                </div>
+              </form>
+            </section>
+
+            <!-- Security -->
+            <section class="settings-section" id="security" aria-labelledby="securityTitle">
+              <div class="settings-section__head">
+                <div>
+                  <h2 id="securityTitle">امنیت</h2>
+                  <p>رمز عبور حسابت را از همین‌جا عوض کن.</p>
+                </div>
+                <span class="badge badge--green"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield-check"></use></svg>رمزنگاری فعال</span>
+              </div>
+
+              <div class="settings-row">
+                <div class="settings-row__text">
+                  <strong>رمز عبور</strong>
+                  <span>
+                    {% if user.password_changed_at %}آخرین تغییر رمز: {{ user.password_changed_at|jalali:"%Y/%m/%d" }}{% else %}از ساخت حساب رمزت را عوض نکرده‌ای — برای امنیت بیشتر هر چند ماه یک‌بار عوضش کن.{% endif %}
+                  </span>
+                </div>
+                <button class="btn btn-secondary btn--sm" type="button" data-modal-open="passwordModal"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-lock"></use></svg>تغییر رمز</button>
+              </div>
+              <div class="settings-row">
+                <div class="settings-row__text">
+                  <strong>آخرین ورود</strong>
+                  <span>{% if user.last_login %}{{ user.last_login|jalali:"%Y/%m/%d — %H:%M" }}{% else %}هنوز ورودی ثبت نشده است{% endif %}</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Account -->
+            <section class="settings-section" id="account" aria-labelledby="accountTitle">
+              <div class="settings-section__head">
+                <div>
+                  <h2 id="accountTitle">حساب کاربری</h2>
+                  <p>وضعیت حساب و اطلاعات نسخه.</p>
+                </div>
+              </div>
+
+              <div class="settings-row">
+                <div class="settings-row__text">
+                  <strong>نوع حساب</strong>
+                  <span>دسترسی کامل به همه‌ی آزمون‌ها و کارنامه‌ها؛ بدون پرداخت و بدون محدودیت زمانی.</span>
+                </div>
+                <span class="badge badge--green"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg>رایگان</span>
+              </div>
+              <div class="settings-row">
+                <div class="settings-row__text">
+                  <strong>نسخه‌ی پلتفرم</strong>
+                  <span>آریو ۱.۰ — نسخه‌ی وب، بدون هیچ پرداختی.</span>
+                </div>
+                <span class="badge badge--neutral">۱.۰</span>
+              </div>
+            </section>
+
+            <!-- Danger zone -->
+            <section class="settings-section danger-zone" aria-labelledby="dangerTitle">
+              <div class="settings-section__head">
+                <div>
+                  <h2 id="dangerTitle">منطقه‌ی خطر</h2>
+                  <p>این اقدام بازگشت‌پذیر نیست؛ با آگاهی کامل ادامه بده.</p>
+                </div>
+                <svg class="icon" aria-hidden="true" style="color:var(--rose)"><use href="{% static 'img/icons.svg' %}#i-alert-triangle"></use></svg>
+              </div>
+              <div class="settings-row" style="border:0;padding:0">
+                <div class="settings-row__text">
+                  <strong>حذف حساب کاربری</strong>
+                  <span>همه‌ی نتایج، پاسخ‌ها، نشان‌شده‌ها و اطلاعات پروفایل برای همیشه حذف می‌شود.</span>
+                </div>
+                <button class="btn btn-danger-soft btn--sm" type="button" data-modal-open="deleteAccountModal"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trash"></use></svg>حذف حساب</button>
+              </div>
+            </section>
+          </div>
+        </div>{% endblock %}
+
+{% block body_end %}
+<dialog class="modal" id="passwordModal" aria-labelledby="passwordTitle">
+    <div class="modal__card">
+      <form id="passwordForm" method="post" action="{% url 'accounts:settings' %}" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="password">
+        <div class="modal__head">
+          <div>
+            <h2 class="modal__title" id="passwordTitle">تغییر رمز عبور</h2>
+            <p class="modal__sub">رمز جدید باید حداقل ۸ نویسه باشد و با رمز فعلی فرق کند.</p>
+          </div>
+          <button class="icon-btn modal__close" type="button" data-modal-close aria-label="بستن"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg></button>
+        </div>
+        <div class="modal__body">
+          <div class="field">
+            <label class="label" for="currentPassword">رمز عبور فعلی <span class="req">*</span></label>
+            <div class="input-group">
+              <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-lock"></use></svg>
+              <input class="input" id="currentPassword" name="old_password" type="password" autocomplete="current-password" placeholder="رمز فعلی را وارد کنید" required aria-describedby="currentPasswordError">
+              <button class="input-group__action" type="button" data-pw-toggle aria-label="نمایش رمز عبور"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-eye"></use></svg></button>
+            </div>
+            <p class="field-error" id="currentPasswordError" data-field-error hidden></p>
+          </div>
+          <div class="field" style="margin-top:16px">
+            <label class="label" for="newPassword">رمز عبور جدید <span class="req">*</span></label>
+            <div class="input-group">
+              <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-lock"></use></svg>
+              <input class="input" id="newPassword" name="new_password1" type="password" autocomplete="new-password" placeholder="حداقل ۸ نویسه" required aria-describedby="newPasswordError">
+              <button class="input-group__action" type="button" data-pw-toggle aria-label="نمایش رمز عبور"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-eye"></use></svg></button>
+            </div>
+            <p class="field-error" id="newPasswordError" data-field-error hidden></p>
+          </div>
+          <div class="field" style="margin-top:16px">
+            <label class="label" for="confirmPassword">تکرار رمز عبور جدید <span class="req">*</span></label>
+            <div class="input-group">
+              <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-lock"></use></svg>
+              <input class="input" id="confirmPassword" name="new_password2" type="password" autocomplete="new-password" placeholder="رمز جدید را دوباره بنویس" required aria-describedby="confirmPasswordError">
+              <button class="input-group__action" type="button" data-pw-toggle aria-label="نمایش رمز عبور"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-eye"></use></svg></button>
+            </div>
+            <p class="field-error" id="confirmPasswordError" data-field-error hidden></p>
+          </div>
+          <div class="alert alert--brand" style="margin-top:18px">
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield-check"></use></svg>
+            <div><strong>یک نکته‌ی امنیتی</strong><p>از رمزی یکتا استفاده کن که در سایت دیگری از آن استفاده نکرده‌ای.</p></div>
+          </div>
+        </div>
+        <div class="modal__foot">
+          <button class="btn btn-ghost" type="button" data-modal-close>انصراف</button>
+          <button class="btn btn-primary" type="submit"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg>ذخیره‌ی رمز جدید</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+<dialog class="modal modal--sm" id="deleteAccountModal" aria-labelledby="deleteAccountTitle">
+    <div class="modal__card">
+      <form id="deleteAccountForm" method="post" action="{% url 'accounts:settings' %}" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="delete">
+        <div class="modal__head">
+          <div>
+            <h2 class="modal__title" id="deleteAccountTitle">حذف حساب کاربری</h2>
+            <p class="modal__sub">این کار قابل بازگشت نیست؛ همه‌ی داده‌ها پاک می‌شود.</p>
+          </div>
+          <button class="icon-btn modal__close" type="button" data-modal-close aria-label="بستن"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg></button>
+        </div>
+        <div class="modal__body">
+          <div class="alert alert--amber" style="margin-bottom:18px">
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-triangle"></use></svg>
+            <div><strong>قبل از ادامه فکر کن</strong><p>نتایج آزمون‌ها و پاسخ‌های تشریحی تو هم حذف می‌شوند.</p></div>
+          </div>
+          <div class="field">
+            <label class="label" for="deleteConfirm">برای تأیید، عبارت «حذف» را بنویس <span class="req">*</span></label>
+            <input class="input" id="deleteConfirm" name="confirm" type="text" placeholder="حذف" autocomplete="off" data-delete-confirm>
+            <p class="field-error" id="deleteConfirmError" data-field-error hidden></p>
+          </div>
+        </div>
+        <div class="modal__foot">
+          <button class="btn btn-ghost" type="button" data-modal-close>انصراف</button>
+          <button class="btn btn-danger" type="submit" disabled data-delete-submit><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trash"></use></svg>حذف حساب برای همیشه</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+{% endblock %}

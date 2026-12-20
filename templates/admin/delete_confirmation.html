@@ -1,0 +1,79 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls static %}
+
+{% block title %}حذف {{ object_name }} | پنل مدیریت آریو{% endblock %}
+{% block extrahead %}
+  {{ block.super }}
+  {{ media }}
+  <script src="{% static 'admin/js/cancel.js' %}" async></script>
+{% endblock %}
+{% block bodyclass %}{{ block.super }} app-{{ opts.app_label }} model-{{ opts.model_name }} delete-confirmation{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">میزکار</a>
+  <span class="adm-crumbs__sep">/</span>
+  <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+  <span class="adm-crumbs__sep">/</span>
+  <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  <span class="adm-crumbs__sep">/</span>
+  <a href="{% url opts|admin_urlname:'change' object.pk|admin_urlquote %}">{{ object|truncatewords:"18" }}</a>
+  <span class="adm-crumbs__sep">/</span>
+  <span>حذف</span>
+</div>
+{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<div id="content-main" class="adm-page adm-page--danger">
+  <div class="adm-confirm">
+    <span class="adm-confirm__icon adm-tone-rose">
+      <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-triangle"></use></svg>
+    </span>
+
+    {% if perms_lacking %}
+      <h1>حذف {{ object_name }} «{{ object }}» ممکن نیست</h1>
+      <p class="adm-confirm__lead">
+        {% blocktranslate with escaped_object=object %}حذف {{ object_name }} «{{ escaped_object }}» به حذف اشیای مرتبط منجر می‌شود، اما حساب تو اجازه‌ی حذف این نوع‌ها را ندارد:{% endblocktranslate %}
+      </p>
+      <ul id="deleted-objects" class="adm-confirm__list">{{ perms_lacking|unordered_list }}</ul>
+    {% elif protected %}
+      <h1>حذف {{ object_name }} «{{ object }}» ممکن نیست</h1>
+      <p class="adm-confirm__lead">
+        {% blocktranslate with escaped_object=object %}حذف {{ object_name }} «{{ escaped_object }}» نیازمند حذف موارد محافظت‌شده‌ی زیر است:{% endblocktranslate %}
+      </p>
+      <ul id="deleted-objects" class="adm-confirm__list">{{ protected|unordered_list }}</ul>
+    {% else %}
+      <h1>حذف {{ object_name }} «{{ object }}»؟</h1>
+      <p class="adm-confirm__lead">
+        {% blocktranslate with escaped_object=object %}آیا مطمئنی می‌خواهی {{ object_name }} «{{ escaped_object }}» را حذف کنی؟ موارد زیر همراه آن حذف می‌شوند و بازگشتی وجود ندارد:{% endblocktranslate %}
+      </p>
+
+      <div class="adm-confirm__summary">
+        <h2>خلاصه‌ی حذف</h2>
+        <ul>
+          {% for model_name, object_count in model_count %}
+            <li><span>{{ model_name|capfirst }}</span><b>{{ object_count }}</b></li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <h2 class="adm-confirm__subtitle">موارد قابل حذف</h2>
+      <ul id="deleted-objects" class="adm-confirm__list">{{ deleted_objects|unordered_list }}</ul>
+
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="post" value="yes">
+        {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
+        {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
+        <div class="adm-confirm__actions">
+          <button type="submit" class="adm-btn adm-btn--danger adm-btn--lg">
+            <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trash"></use></svg>
+            <span>بله، حذف کن</span>
+          </button>
+          <a href="{% url opts|admin_urlname:'change' object.pk|admin_urlquote %}" class="adm-btn adm-btn--ghost adm-btn--lg cancel-link">نه، برگرد</a>
+        </div>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

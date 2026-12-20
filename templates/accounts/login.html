@@ -1,0 +1,75 @@
+{% extends "base_auth.html" %}
+{% load static %}
+
+{% block auth_brand %}
+  <span class="eyebrow eyebrow--light"><span class="dot"></span>خوش برگشتی</span>
+  <p class="auth-brand__title">از همان‌جایی که رها کردی ادامه بده</p>
+  <p class="auth-brand__text">کارنامه‌ها، آزمون‌های نشان‌شده و تمرین‌های نیمه‌تمام همه اینجا منتظرت هستند. ورود سریع است و چیزی از دست نمی‌رود.</p>
+  <ul class="auth-features">
+    <li><span class="auth-feature-icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg></span><div><strong>ادامه‌ی آسان</strong>آزمون نیمه‌تمام را از همان سؤال ادامه بده.</div></li>
+    <li><span class="auth-feature-icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bar-chart"></use></svg></span><div><strong>پیشرفت شفاف</strong>نمودار عملکرد و نقاط قوت و ضعف را ببین.</div></li>
+    <li><span class="auth-feature-icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-lock"></use></svg></span><div><strong>خصوصی و امن</strong>پاسخ‌ها و نتایج فقط برای خودت قابل مشاهده است.</div></li>
+  </ul>
+  <blockquote class="auth-quote">
+    <p>«قبل از هر امتحان، یک آزمون تمرینی در آریو می‌دهم. دیگر غافلگیر نمی‌شوم و می‌دانم کجای درس را باید بیشتر بخوانم.»</p>
+    <div class="auth-quote__author">
+      <span class="avatar avatar--sm">م.ر</span>
+      <div><strong>مبینا رستمی</strong><span>دانشجوی مهندسی کامپیوتر</span></div>
+    </div>
+  </blockquote>
+{% endblock %}
+
+{% block auth_card %}
+  <div class="auth-head">
+    <span class="eyebrow eyebrow--soft"><span class="dot"></span>ورود به حساب</span>
+    <h1>به آریو خوش برگشتی</h1>
+    <p>ایمیل و رمز عبورت را وارد کن تا به پنل شخصی‌ات برسی.</p>
+  </div>
+
+  {% if form.non_field_errors %}
+    <div class="form-alert" role="alert">
+      <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-circle"></use></svg>
+      <span>{{ form.non_field_errors.0 }}</span>
+    </div>
+  {% endif %}
+
+  <form class="auth-form" data-login-form method="post" action="{% url 'accounts:login' %}" novalidate>
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+    <div class="field">
+      <label class="label" for="loginEmail">ایمیل</label>
+      <div class="input-group input-group--lead">
+        <span class="input-group__lead"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-mail"></use></svg></span>
+        <input class="input" id="loginEmail" name="email" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" dir="ltr" required aria-describedby="loginEmailError" value="{{ form.email.value|default:'' }}"{% if form.email.errors %} aria-invalid="true"{% endif %}>
+      </div>
+      <p class="field-error" id="loginEmailError" data-field-error{% if not form.email.errors %} hidden{% endif %}>{{ form.email.errors.0|default:'' }}</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="loginPassword">رمز عبور</label>
+      <div class="input-group input-group--lead">
+        <span class="input-group__lead"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-lock"></use></svg></span>
+        <input class="input" id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="رمز عبور خود را وارد کنید" required aria-describedby="loginPasswordError"{% if form.password.errors %} aria-invalid="true"{% endif %}>
+        <button class="input-group__action" type="button" data-pw-toggle aria-label="نمایش رمز عبور"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-eye"></use></svg></button>
+      </div>
+      <p class="field-error" id="loginPasswordError" data-field-error{% if not form.password.errors %} hidden{% endif %}>{{ form.password.errors.0|default:'' }}</p>
+    </div>
+
+    <div class="auth-form__row">
+      <label class="check"><input type="checkbox" id="rememberMe" name="remember"{% if form.remember.value %} checked{% endif %}> من را به خاطر بسپار</label>
+      <a class="link" href="{% url 'accounts:password_reset' %}">رمز عبور را فراموش کردی؟</a>
+    </div>
+
+    <div class="form-actions" style="margin-top:2px">
+      <button class="btn btn-primary btn--lg btn--block" type="submit">ورود به حساب<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></button>
+    </div>
+  </form>
+
+  <p class="auth-switch">حساب نداری؟ <a href="{% url 'accounts:register' %}">ثبت‌نام رایگان</a></p>
+{% endblock %}
+
+{% block auth_foot %}
+  <span>با ورود، <a href="{% url 'core:home' %}#faq">قوانین استفاده</a> آریو را می‌پذیری.</span>
+  <span class="auth-foot__note"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield-check"></use></svg>اتصال امن و رایگان</span>
+{% endblock %}

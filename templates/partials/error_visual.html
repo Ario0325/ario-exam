@@ -1,0 +1,9 @@
+{% load static %}
+<div class="error-visual">
+  <span class="error-visual__ring" aria-hidden="true"></span>
+  <img class="error-visual__img" src="{% static 'img/art/error-visual.webp' %}" width="800" height="800" alt="" decoding="async">
+  <span class="error-visual__code" aria-hidden="true">{{ code }}</span>
+  <span class="error-visual__chip error-visual__chip--1" aria-hidden="true"><svg class="icon"><use href="{% static 'img/icons.svg' %}#{{ icon_a }}"></use></svg></span>
+  <span class="error-visual__chip error-visual__chip--2" aria-hidden="true"><svg class="icon"><use href="{% static 'img/icons.svg' %}#{{ icon_b }}"></use></svg></span>
+  <span class="error-visual__chip error-visual__chip--3" aria-hidden="true"><svg class="icon"><use href="{% static 'img/icons.svg' %}#{{ icon_c }}"></use></svg></span>
+</div>

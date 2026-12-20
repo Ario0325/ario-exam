@@ -1,0 +1,523 @@
+{% extends "base_public.html" %}
+{% load static ario %}
+
+{% block public_content %}
+<section class="hero" aria-labelledby="heroTitle">
+  <div class="container hero__grid">
+    <div class="hero__copy" data-enter>
+      <span class="eyebrow"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg>رایگان برای همیشه · بدون درگاه پرداخت</span>
+      <h1 id="heroTitle" class="hero__title">آزمون بساز، لینک بده، <span class="hero__accent">نتیجه را ببین.</span></h1>
+      <p class="lead hero__lead">آریو پلتفرم فارسی ساخت و برگزاری آزمون آنلاین است؛ ده نوع سؤال، تصحیح خودکار و کارنامه‌ی دقیق — در قالبی ساده و آرام که برای معلم و دانشجو ساخته شده است.</p>
+      <div class="hero__actions">
+        <a class="btn btn-primary btn--lg" href="{% if user.is_authenticated %}{% if user.is_teacher %}{% url 'exams:builder_new' %}{% else %}{% url 'exams:list' %}{% endif %}{% else %}{% url 'accounts:register' %}{% endif %}">
+          ساخت اولین آزمون
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg>
+        </a>
+        <a class="btn btn-secondary btn--lg" href="{% url 'exams:list' %}">دیدن آزمون‌ها</a>
+      </div>
+      <ul class="hero__trust" aria-label="مزیت‌های کلیدی">
+        <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield-check"></use></svg>بدون کارت بانکی</li>
+        <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-layers"></use></svg>۱۰ نوع سؤال</li>
+        <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-zap"></use></svg>تصحیح آنی</li>
+      </ul>
+    </div>
+
+    <div class="hero__stage" data-enter>
+      <div class="hero__glow" aria-hidden="true"></div>
+      <img class="hero__art" src="{% static 'img/art/hero-scene.webp' %}" srcset="{% static 'img/art/hero-scene-768.webp' %} 768w, {% static 'img/art/hero-scene.webp' %} 1536w" sizes="(max-width: 680px) calc(100vw - 32px), (max-width: 960px) 620px, 620px" width="1536" height="1024" alt="" fetchpriority="high" decoding="async">
+      <figure class="mock-exam" aria-hidden="true">
+        <div class="mock-exam__head">
+          <span class="badge badge--brand">سؤال ۳ از ۲۰</span>
+          <span class="mock-exam__timer"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-timer"></use></svg>۱۲:۴۸</span>
+        </div>
+        <div class="progress mock-exam__progress"><i style="width: 34%"></i></div>
+        <p class="mock-exam__stem">کدام گزینه درباره‌ی «مرتب‌سازی ادغامی» درست است؟</p>
+        <ul class="mock-exam__opts">
+          <li><span class="mock-opt">الف</span>همیشه در زمان خطی اجرا می‌شود</li>
+          <li class="is-picked"><span class="mock-opt">ب</span>از تقسیم و غلبه استفاده می‌کند<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg></li>
+          <li><span class="mock-opt">ج</span>نیازی به حافظه‌ی اضافی ندارد</li>
+          <li><span class="mock-opt">د</span>فقط روی آرایه‌های مرتب کار می‌کند</li>
+        </ul>
+        <div class="mock-exam__foot">
+          <span class="mock-exam__saved"><span class="dot"></span>ذخیره شد</span>
+          <span class="mock-exam__next">سؤال بعدی<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></span>
+        </div>
+      </figure>
+    </div>
+  </div>
+
+  <div class="container">
+    <ul class="trust-strip" aria-label="چرا آریو">
+      <li><span class="trust-strip__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield-check"></use></svg></span><div><b>کاملاً رایگان</b><span>بدون اشتراک و بدون کارت بانکی</span></div></li>
+      <li><span class="trust-strip__icon trust-strip__icon--amber"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-zap"></use></svg></span><div><b>تصحیح خودکار آنی</b><span>نتیجه بلافاصله بعد از ثبت</span></div></li>
+      <li><span class="trust-strip__icon trust-strip__icon--ok"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-layers"></use></svg></span><div><b>۱۰ نوع سؤال</b><span>از تک‌گزینه تا بارگذاری فایل</span></div></li>
+      <li><span class="trust-strip__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-smartphone"></use></svg></span><div><b>روان روی موبایل</b><span>آزمون‌دادن بدون نصب برنامه</span></div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="section home-defer" id="features" aria-labelledby="featuresTitle">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow eyebrow--soft">امکانات</span>
+      <h2 id="featuresTitle">هر چیزی که یک آزمون بی‌نقص لازم دارد</h2>
+      <p>از ساختن سؤال تا دیدن کارنامه، همه‌ی ابزارها در یک مسیر ساده کنار هم چیده شده‌اند.</p>
+    </div>
+
+    <div class="bento">
+      <article class="bento-card bento-card--wide">
+        <div class="bento-card__copy">
+          <span class="bento-icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-wand"></use></svg></span>
+          <h3>سازنده‌ی آزمون، ساده مثل نوشتن یادداشت</h3>
+          <p>سؤال‌ها را بنویس، نوع‌شان را انتخاب کن و نمره بده. پیش‌نویس‌ها خودکار ذخیره می‌شوند و انتشار با یک کلیک انجام می‌شود.</p>
+        </div>
+        <div class="bento-ui" aria-hidden="true">
+          <div class="ui-qitem"><span class="ui-qnum">۱</span><div><b>تک‌گزینه‌ای</b><span>کدام گزینه صحیح است؟</span></div><span class="badge badge--brand">۲ نمره</span></div>
+          <div class="ui-qitem"><span class="ui-qnum">۲</span><div><b>تشریحی</b><span>الگوریتم مرتب‌سازی را توضیح دهید</span></div><span class="badge badge--amber">تصحیح دستی</span></div>
+          <div class="ui-qitem"><span class="ui-qnum">۳</span><div><b>عدد</b><span>حاصل انتگرال را بنویسید</span></div><span class="badge badge--green">خودکار</span></div>
+        </div>
+      </article>
+
+      <article class="bento-card">
+        <span class="bento-icon bento-icon--amber"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-zap"></use></svg></span>
+        <h3>تصحیح خودکار و آنی</h3>
+        <p>سؤال‌های بسته همان لحظه‌ی ثبت تصحیح می‌شوند و تشریحی‌ها برای بازبینی انسانی در صف می‌مانند.</p>
+        <div class="bento-ui" aria-hidden="true">
+          <div class="ui-result-line"><span class="legend-dot legend-dot--ok"></span>درست<b>۱۴</b></div>
+          <div class="ui-result-line"><span class="legend-dot" style="background: var(--c-danger)"></span>غلط<b>۴</b></div>
+          <div class="ui-result-line"><span class="legend-dot legend-dot--muted"></span>بی‌پاسخ<b>۲</b></div>
+        </div>
+      </article>
+
+      <article class="bento-card">
+        <span class="bento-icon bento-icon--ok"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bar-chart"></use></svg></span>
+        <h3>کارنامه‌ی تحلیلی</h3>
+        <p>نمره‌ی کلی، عملکرد به تفکیک مبحث و نوع سؤال، و مرور پاسخ‌ها در یک نگاه.</p>
+        <div class="bento-ui" aria-hidden="true">
+          <div class="ui-bars">
+            <i style="height: 42%"></i><i style="height: 66%"></i><i style="height: 54%"></i><i style="height: 82%"></i><i style="height: 71%"></i><i style="height: 93%"></i>
+          </div>
+        </div>
+      </article>
+
+      <article class="bento-card bento-card--wide bento-card--row">
+        <div class="bento-card__copy">
+        <span class="bento-icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg></span>
+        <h3>مدیریت شرکت‌کنندگان</h3>
+        <p>فهرست شرکت‌کنندگان، وضعیت هر تلاش، تصحیح دستی و خروجی CSV نمرات برای همان آزمون.</p>
+        </div>
+        <div class="bento-ui" aria-hidden="true">
+          <div class="ui-person"><span class="avatar avatar--sm">سر</span><span>سارا رضایی</span><span class="badge badge--green">۱۸٫۵</span></div>
+          <div class="ui-person"><span class="avatar avatar--sm">مک</span><span>مهدی کریمی</span><span class="badge badge--brand">۱۶</span></div>
+        </div>
+      </article>
+
+      <article class="bento-card bento-card--wide bento-card--row">
+        <div class="bento-card__copy">
+          <span class="bento-icon bento-icon--amber"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bell"></use></svg></span>
+          <h3>اعلان‌ها و ذخیره‌ی خودکار</h3>
+          <p>هر پاسخ همان لحظه ذخیره می‌شود و نتیجه‌ی آزمون با اعلان به دانشجو اطلاع داده می‌شود؛ اگر اتصال قطع شود، پاسخ‌ها از دست نمی‌روند.</p>
+        </div>
+        <div class="bento-ui" aria-hidden="true">
+          <div class="ui-toast"><span class="ui-toast__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg></span><div><b>پاسخ‌ها ذخیره شد</b><span>آخرین ذخیره‌ی خودکار: همین حالا</span></div></div>
+          <div class="ui-toast"><span class="ui-toast__icon ui-toast__icon--amber"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bell"></use></svg></span><div><b>کارنامه‌ی شما آماده است</b><span>مبانی پایتون — میان‌ترم</span></div></div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tint home-defer" id="types" aria-labelledby="typesTitle">
+  <div class="container">
+    <div class="section-head section-head--center">
+      <span class="eyebrow eyebrow--soft">انواع سؤال</span>
+      <h2 id="typesTitle">هر سؤالی که در ذهن دارید، اینجا شکل می‌گیرد</h2>
+      <p>روی هر نوع سؤال بزنید تا پیش‌نمایش زنده‌ی آن را ببینید.</p>
+    </div>
+
+    <div class="type-tabs" data-tabs>
+      <div class="type-tabs__list" role="tablist" aria-label="انواع سؤال">
+        <button class="type-tab is-active" id="tab-single" type="button" role="tab" aria-selected="true" aria-controls="panel-single" data-tab="single"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-circle-dot"></use></svg>تک‌گزینه‌ای</button>
+        <button class="type-tab" id="tab-multi" type="button" role="tab" aria-selected="false" aria-controls="panel-multi" data-tab="multi" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-square"></use></svg>چندگزینه‌ای</button>
+        <button class="type-tab" id="tab-tf" type="button" role="tab" aria-selected="false" aria-controls="panel-tf" data-tab="tf" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-toggle"></use></svg>درست / نادرست</button>
+        <button class="type-tab" id="tab-fill" type="button" role="tab" aria-selected="false" aria-controls="panel-fill" data-tab="fill" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-type"></use></svg>جای خالی</button>
+        <button class="type-tab" id="tab-numeric" type="button" role="tab" aria-selected="false" aria-controls="panel-numeric" data-tab="numeric" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-hash"></use></svg>عددی</button>
+        <button class="type-tab" id="tab-short" type="button" role="tab" aria-selected="false" aria-controls="panel-short" data-tab="short" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-align-left"></use></svg>پاسخ کوتاه</button>
+        <button class="type-tab" id="tab-essay" type="button" role="tab" aria-selected="false" aria-controls="panel-essay" data-tab="essay" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-message"></use></svg>تشریحی</button>
+        <button class="type-tab" id="tab-match" type="button" role="tab" aria-selected="false" aria-controls="panel-match" data-tab="match" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-link-2"></use></svg>تطبیق</button>
+        <button class="type-tab" id="tab-order" type="button" role="tab" aria-selected="false" aria-controls="panel-order" data-tab="order" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-list-ordered"></use></svg>مرتب‌سازی</button>
+        <button class="type-tab" id="tab-upload" type="button" role="tab" aria-selected="false" aria-controls="panel-upload" data-tab="upload" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-upload"></use></svg>بارگذاری فایل</button>
+      </div>
+
+      <div class="type-panels">
+        <div class="type-panel" id="panel-single" role="tabpanel" aria-labelledby="tab-single" data-tab-panel="single">
+          <div class="type-demo">
+            <div class="demo-q__top"><span class="badge badge--brand">تک‌گزینه‌ای</span><span class="demo-q__points">۲ نمره</span></div>
+            <p class="demo-stem">کدام گزینه درباره‌ی «مرتب‌سازی ادغامی» درست است؟</p>
+            <ul class="demo-options">
+              <li class="demo-option"><span class="opt-mark">الف</span>همیشه در زمان خطی اجرا می‌شود</li>
+              <li class="demo-option is-correct"><span class="opt-mark">ب</span>از راهبرد تقسیم و غلبه استفاده می‌کند<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg></li>
+              <li class="demo-option"><span class="opt-mark">ج</span>به حافظه‌ی اضافی نیاز ندارد</li>
+              <li class="demo-option"><span class="opt-mark">د</span>فقط روی آرایه‌های مرتب کار می‌کند</li>
+            </ul>
+            <p class="demo-answer"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>پاسخ درست با یک کلیک مشخص می‌شود و دانشجو تنها یک گزینه انتخاب می‌کند.</p>
+          </div>
+          <div class="type-info">
+            <h3>تک‌گزینه‌ای</h3>
+            <p>کلاسیک‌ترین نوع سؤال؛ برای مفاهیم، تعاریف و آزمون‌های سریع. نمره‌ی منفی و ترتیب تصادفی گزینه‌ها قابل تنظیم است.</p>
+            <ul><li>تصحیح خودکار آنی</li><li>نمایش گزینه‌ها به‌صورت تصادفی</li><li>مناسب موبایل و دسکتاپ</li></ul>
+          </div>
+        </div>
+
+        <div class="type-panel" id="panel-multi" role="tabpanel" aria-labelledby="tab-multi" data-tab-panel="multi" hidden>
+          <div class="type-demo">
+            <div class="demo-q__top"><span class="badge badge--brand">چندگزینه‌ای</span><span class="demo-q__points">۳ نمره</span></div>
+            <p class="demo-stem">کدام گزینه‌ها از ویژگی‌های پایگاه‌داده‌های رابطه‌ای هستند؟</p>
+            <ul class="demo-options">
+              <li class="demo-option is-correct"><span class="opt-mark">الف</span>پشتیبانی از تراکنش<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg></li>
+              <li class="demo-option"><span class="opt-mark">ب</span>ذخیره‌سازی بدون ساختار</li>
+              <li class="demo-option is-correct"><span class="opt-mark">ج</span>کلید خارجی<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg></li>
+              <li class="demo-option"><span class="opt-mark">د</span>عدم نیاز به زبان پرس‌وجو</li>
+            </ul>
+            <p class="demo-answer"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>می‌توانید نمره‌دهی جزئی را فعال کنید تا هر گزینه‌ی درست نمره‌ی جدا بگیرد.</p>
+          </div>
+          <div class="type-info">
+            <h3>چندگزینه‌ای</h3>
+            <p>برای سؤال‌هایی با بیش از یک پاسخ درست؛ با گزینه‌ی «نمره‌دهی جزئی» هر انتخاب درست امتیاز می‌گیرد.</p>
+            <ul><li>چند پاسخ درست</li><li>نمره‌دهی جزئی اختیاری</li><li>تصحیح خودکار</li></ul>
+          </div>
+        </div>
+
+        <div class="type-panel" id="panel-tf" role="tabpanel" aria-labelledby="tab-tf" data-tab-panel="tf" hidden>
+          <div class="type-demo">
+            <div class="demo-q__top"><span class="badge badge--brand">درست / نادرست</span><span class="demo-q__points">۱ نمره</span></div>
+            <p class="demo-stem">هر تابع پیوسته روی بازه‌ی بسته، مشتق‌پذیر است.</p>
+            <div class="demo-tf">
+              <span class="demo-tf__opt is-correct"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg>درست</span>
+              <span class="demo-tf__opt">نادرست</span>
+            </div>
+            <p class="demo-answer"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>قضیه‌ی وایرشتراس پیوستگی را تضمین می‌کند، نه مشتق‌پذیری را.</p>
+          </div>
+          <div class="type-info">
+            <h3>درست / نادرست</h3>
+            <p>سریع‌ترین راه برای سنجش یک گزاره‌ی مفهومی؛ گزینه‌ها همیشه دو تا هستند و تصحیح آنی است.</p>
+            <ul><li>دو گزینه‌ی ثابت</li><li>مناسب مفاهیم و قضایا</li><li>تصحیح خودکار</li></ul>
+          </div>
+        </div>
+
+        <div class="type-panel" id="panel-fill" role="tabpanel" aria-labelledby="tab-fill" data-tab-panel="fill" hidden>
+          <div class="type-demo">
+            <div class="demo-q__top"><span class="badge badge--brand">جای خالی</span><span class="demo-q__points">۲ نمره</span></div>
+            <p class="demo-stem">پایتون یک زبان ............... است که در سال ۱۹۹۱ منتشر شد.</p>
+            <div class="demo-input"><span>پاسخ دانشجو</span><b>برنامه‌نویسی</b></div>
+            <p class="demo-answer"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>می‌توانید چند کلید پاسخ و حساسیت به حروف را تنظیم کنید.</p>
+          </div>
+          <div class="type-info">
+            <h3>جای خالی</h3>
+            <p>جمله یا فرمول را کامل کنید؛ چند پاسخ معتبر پشتیبانی می‌شود و تصحیح خودکار انجام می‌شود.</p>
+            <ul><li>چند کلید پاسخ</li><li>تنظیم حساسیت به حروف</li><li>تصحیح خودکار</li></ul>
+          </div>
+        </div>
+
+        <div class="type-panel" id="panel-numeric" role="tabpanel" aria-labelledby="tab-numeric" data-tab-panel="numeric" hidden>
+          <div class="type-demo">
+            <div class="demo-q__top"><span class="badge badge--brand">عددی</span><span class="demo-q__points">۲ نمره</span></div>
+            <p class="demo-stem">حاصل انتگرال $\int_0^2 x\,dx$ چقدر است؟</p>
+            <div class="demo-input"><span>پاسخ عددی</span><b>۲</b></div>
+            <p class="demo-answer"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>بازه‌ی خطا (مثلاً ±۰٫۰۱) و یکای پاسخ را خودتان تعیین می‌کنید.</p>
+          </div>
+          <div class="type-info">
+            <h3>عددی</h3>
+            <p>پاسخ‌های عددی با بازه‌ی خطای دلخواه پذیرفته می‌شوند؛ مناسب ریاضی و فیزیک و شیمی.</p>
+            <ul><li>بازه‌ی خطا</li><li>یکای پاسخ</li><li>تصحیح خودکار</li></ul>
+          </div>
+        </div>
+
+        <div class="type-panel" id="panel-short" role="tabpanel" aria-labelledby="tab-short" data-tab-panel="short" hidden>
+          <div class="type-demo">
+            <div class="demo-q__top"><span class="badge badge--brand">پاسخ کوتاه</span><span class="demo-q__points">۳ نمره</span></div>
+            <p class="demo-stem">پایتخت ژاپن کدام شهر است؟</p>
+            <div class="demo-input"><span>پاسخ دانشجو</span><b>توکیو</b></div>
+            <p class="demo-answer"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>با کلید پاسخ، خودکار تصحیح می‌شود؛ بدون کلید، در صف تصحیح دستی می‌ماند.</p>
+          </div>
+          <div class="type-info">
+            <h3>پاسخ کوتاه</h3>
+            <p>پاسخ یک یا چند کلمه‌ای؛ اگر کلید پاسخ تعیین کنید تصحیح خودکار است، وگرنه معلم آن را دستی نمره می‌دهد.</p>
+            <ul><li>کلید پاسخ اختیاری</li><li>تصحیح خودکار یا دستی</li><li>مناسب مفاهیم و واژگان</li></ul>
+          </div>
+        </div>
+
+        <div class="type-panel" id="panel-essay" role="tabpanel" aria-labelledby="tab-essay" data-tab-panel="essay" hidden>
+          <div class="type-demo">
+            <div class="demo-q__top"><span class="badge badge--brand">تشریحی</span><span class="demo-q__points">۵ نمره</span></div>
+            <p class="demo-stem">تفاوت اصلی حافظه‌ی پشته و صف را با مثال توضیح دهید.</p>
+            <div class="demo-textarea" aria-hidden="true"><span></span><span></span><span class="short"></span></div>
+            <p class="demo-answer"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>راهنمای پاسخ برای دانشجو نمایش داده می‌شود و نمره‌دهی با معلم است.</p>
+          </div>
+          <div class="type-info">
+            <h3>تشریحی</h3>
+            <p>برای سنجش استدلال و تحلیل؛ معلم با راهنمای پاسخ و بازخورد نوشتاری نمره‌دهی می‌کند.</p>
+            <ul><li>راهنمای پاسخ</li><li>تصحیح دستی با بازخورد</li><li>مناسب سؤال‌های تحلیلی</li></ul>
+          </div>
+        </div>
+
+        <div class="type-panel" id="panel-match" role="tabpanel" aria-labelledby="tab-match" data-tab-panel="match" hidden>
+          <div class="type-demo">
+            <div class="demo-q__top"><span class="badge badge--brand">تطبیق</span><span class="demo-q__points">۴ نمره</span></div>
+            <p class="demo-stem">هر مفهوم را به تعریف خودش وصل کنید.</p>
+            <div class="demo-match">
+              <div class="demo-match__col"><span>پشته</span><span>صف</span><span>درخت</span></div>
+              <div class="demo-match__col"><span>خروج از انتها (LIFO)</span><span>خروج از ابتدا (FIFO)</span><span>ساختار سلسله‌مراتبی</span></div>
+            </div>
+            <p class="demo-answer"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>دانشجو با کشیدن یا انتخاب، جفت‌ها را درست می‌کند.</p>
+          </div>
+          <div class="type-info">
+            <h3>تطبیق</h3>
+            <p>دو ستون را به هم وصل کنید؛ برای اصطلاحات، تعاریف، نمادها و نقشه‌ها عالی است.</p>
+            <ul><li>جفت‌سازی در دو ستون</li><li>نمره‌ی جزئی برای هر جفت</li><li>تصحیح خودکار</li></ul>
+          </div>
+        </div>
+
+        <div class="type-panel" id="panel-order" role="tabpanel" aria-labelledby="tab-order" data-tab-panel="order" hidden>
+          <div class="type-demo">
+            <div class="demo-q__top"><span class="badge badge--brand">مرتب‌سازی</span><span class="demo-q__points">۳ نمره</span></div>
+            <p class="demo-stem">مراحل الگوریتم جست‌وجوی دودویی را مرتب کنید.</p>
+            <ul class="demo-order">
+              <li><span class="demo-order__num">۱</span>مقدار میانی بازه را حساب کن<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-grip"></use></svg></li>
+              <li><span class="demo-order__num">۲</span>با مقدار هدف مقایسه کن<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-grip"></use></svg></li>
+              <li><span class="demo-order__num">۳</span>نیمه‌ی مناسب را نگه دار<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-grip"></use></svg></li>
+            </ul>
+            <p class="demo-answer"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>ترتیب درست با جابه‌جایی آیتم‌ها ساخته می‌شود.</p>
+          </div>
+          <div class="type-info">
+            <h3>مرتب‌سازی</h3>
+            <p>گام‌ها، مراحل الگوریتم یا رویدادهای تاریخی را به ترتیب درست بچینید.</p>
+            <ul><li>جابه‌جایی با دکمه‌های بالا/پایین</li><li>مناسب الگوریتم و تاریخ</li><li>تصحیح خودکار</li></ul>
+          </div>
+        </div>
+
+        <div class="type-panel" id="panel-upload" role="tabpanel" aria-labelledby="tab-upload" data-tab-panel="upload" hidden>
+          <div class="type-demo">
+            <div class="demo-q__top"><span class="badge badge--brand">بارگذاری فایل</span><span class="demo-q__points">۱۰ نمره</span></div>
+            <p class="demo-stem">فایل پروژه‌ی خود را بارگذاری کنید.</p>
+            <div class="demo-upload"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-upload"></use></svg><span>فایل را اینجا رها کنید یا انتخاب کنید</span><small>حداکثر حجم و پسوندهای مجاز را معلم تعیین می‌کند</small></div>
+            <p class="demo-answer"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>فایل‌ها به‌صورت خصوصی ذخیره می‌شوند و فقط معلم و خود دانشجو به آن‌ها دسترسی دارند.</p>
+          </div>
+          <div class="type-info">
+            <h3>بارگذاری فایل</h3>
+            <p>برای پروژه‌ها، تصاویر و مستندات؛ محدودیت پسوند و حجم را معلم تعیین می‌کند و تصحیح دستی است.</p>
+            <ul><li>کنترل پسوند و حجم</li><li>ذخیره‌ی خصوصی فایل</li><li>تصحیح دستی</li></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section home-defer" id="how" aria-labelledby="howTitle">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow eyebrow--soft">چگونه کار می‌کند</span>
+      <h2 id="howTitle">از ایده تا کارنامه، در سه گام</h2>
+      <p>نه نصب، نه آموزش؛ فقط چند کلیک تا اولین آزمون.</p>
+    </div>
+    <ol class="steps">
+      <li class="step-card">
+        <span class="step-card__num">۱</span>
+        <span class="step-card__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-pencil-line"></use></svg></span>
+        <h3>آزمون را بساز</h3>
+        <p>عنوان، مدت و سؤال‌ها را وارد کن. پیش‌نویس خودکار ذخیره می‌شود و هر وقت خواستی انتشارش می‌دهی.</p>
+      </li>
+      <li class="step-card">
+        <span class="step-card__num">۲</span>
+        <span class="step-card__icon step-card__icon--amber"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-link-2"></use></svg></span>
+        <h3>لینک را به اشتراک بگذار</h3>
+        <p>لینک آزمون را برای دانشجوها بفرست؛ بدون نصب برنامه و با تجربه‌ی یکسان روی موبایل و دسکتاپ.</p>
+      </li>
+      <li class="step-card">
+        <span class="step-card__num">۳</span>
+        <span class="step-card__icon step-card__icon--ok"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bar-chart"></use></svg></span>
+        <h3>نتیجه را ببین</h3>
+        <p>سؤال‌های بسته آنی تصحیح می‌شوند؛ تشریحی‌ها را نمره بده و کارنامه‌ی تحلیلی را ببین و خروجی بگیر.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="section section--tint home-defer" id="roles" aria-labelledby="rolesTitle">
+  <div class="container">
+    <div class="section-head section-head--center">
+      <span class="eyebrow eyebrow--soft">دو نقش، یک فضا</span>
+      <h2 id="rolesTitle">یک فضا برای معلم، یک تجربه برای دانشجو</h2>
+      <p>هر نقش پنل اختصاصی خودش را دارد؛ آرام، روشن و بدون شلوغی.</p>
+    </div>
+    <div class="roles">
+      <article class="role-card">
+        <div class="role-card__art"><img src="{% static 'img/art/role-teacher.webp' %}" width="1200" height="800" alt="" loading="lazy" decoding="async"></div>
+        <div class="role-card__body">
+          <span class="badge badge--brand">برای معلم</span>
+          <h3>آزمون‌سازی حرفه‌ای، در چند دقیقه</h3>
+          <p>سازنده‌ی گام‌به‌گام، بانک سؤال، مدیریت شرکت‌کنندگان، تصحیح دستی با بازخورد و خروجی CSV.</p>
+          <ul class="role-card__list">
+            <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg>پیش‌نویس خودکار و چک‌لیست انتشار</li>
+            <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg>مدیریت مهلت، ترتیب تصادفی و نمره‌ی منفی</li>
+            <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg>نتایج زنده و خروجی CSV</li>
+          </ul>
+          <a class="btn btn-primary" href="{% if user.is_authenticated %}{% if user.is_teacher %}{% url 'exams:teacher_dashboard' %}{% else %}{% url 'exams:list' %}{% endif %}{% else %}{% url 'accounts:register' %}{% endif %}">شروع ساخت آزمون<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+        </div>
+      </article>
+      <article class="role-card role-card--reverse">
+        <div class="role-card__art"><img src="{% static 'img/art/role-student.webp' %}" width="1200" height="800" alt="" loading="lazy" decoding="async"></div>
+        <div class="role-card__body">
+          <span class="badge badge--amber">برای دانشجو</span>
+          <h3>آزمون‌دادن، ساده و بدون استرس</h3>
+          <p>تایمر شفاف، ناوبری سؤال‌ها، ذخیره‌ی خودکار پاسخ‌ها و کارنامه‌ای که دقیقاً نشان می‌دهد کجا را باید بهتر کنی.</p>
+          <ul class="role-card__list">
+            <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg>تجربه‌ی روان روی موبایل</li>
+            <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg>ذخیره‌ی خودکار و ادامه‌ی آزمون</li>
+            <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg>مرور سؤال‌به‌سؤال در کارنامه</li>
+          </ul>
+          <a class="btn btn-secondary" href="{% url 'exams:list' %}">دیدن آزمون‌های فعال<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+{% if featured_exams %}
+<section class="section home-defer" id="fresh" aria-labelledby="freshTitle">
+  <div class="container">
+    <div class="row-between section-head" style="max-width: none">
+      <div class="stack stack--sm">
+        <span class="eyebrow eyebrow--soft">تازه‌ها</span>
+        <h2 id="freshTitle">آزمون‌های تازه منتشرشده</h2>
+      </div>
+      <a class="link" href="{% url 'exams:list' %}">همه‌ی آزمون‌ها<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+    </div>
+    <div class="exam-grid">
+      {% for exam in featured_exams %}
+      <article class="exam-card">
+        <div class="exam-card__top">
+          <span class="exam-card__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{{ exam.cover_icon }}"></use></svg></span>
+          <span class="badge badge--brand">{{ exam.get_subject_display }}</span>
+        </div>
+        <h3 class="exam-card__title"><a href="{{ exam.get_absolute_url }}">{{ exam.title }}</a></h3>
+        <p class="exam-card__teacher">{{ exam.teacher.full_name }}</p>
+        <div class="exam-card__meta">
+          <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-layers"></use></svg>{{ exam.question_count|fa_digits }} سؤال</span>
+          <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clock"></use></svg>{{ exam.duration_minutes|fa_digits }} دقیقه</span>
+          <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg>{{ exam.participant_count|fa_num }} نفر</span>
+        </div>
+        <div class="exam-card__foot">
+          <span class="badge badge--green">رایگان</span>
+          <a class="btn btn-soft btn--sm" href="{{ exam.get_absolute_url }}">مشاهده و شرکت<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section section--tight home-defer" id="stats" aria-labelledby="statsTitle">
+  <div class="container">
+    <div class="stats-band">
+      <div class="stats-band__copy">
+        <span class="eyebrow" style="background: rgba(255,255,255,.12); color: #FFD9C7">آمار زنده</span>
+        <h2 id="statsTitle">اعداد از دل آریو</h2>
+        <p>هر چه می‌بینید از داده‌ی واقعی همین لحظه‌ی سایت می‌آید؛ بدون عددسازی.</p>
+      </div>
+      <dl class="stats-band__grid">
+        <div><dt>دانشجوی فعال</dt><dd class="font-display">{{ stats.students|fa_digits }}</dd></div>
+        <div><dt>آزمون منتشرشده</dt><dd class="font-display">{{ stats.exams|fa_digits }}</dd></div>
+        <div><dt>معلم فعال</dt><dd class="font-display">{{ stats.teachers|fa_digits }}</dd></div>
+        <div><dt>آزمون برگزارشده</dt><dd class="font-display">{{ stats.attempts|fa_digits }}</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="section home-defer" id="testimonials" aria-labelledby="voicesTitle">
+  <div class="container">
+    <div class="section-head section-head--center">
+      <span class="eyebrow eyebrow--soft">از زبان کاربران</span>
+      <h2 id="voicesTitle">معلمان و دانشجویان چه می‌گویند؟</h2>
+      <p>بازخوردهایی که مسیر بهبود آریو را روشن نگه داشته‌اند.</p>
+    </div>
+    <div class="quotes">
+      <figure class="quote-card">
+        <blockquote>قبلاً برای هر کوییز نیم‌ساعت وقت صرف ساختن فرم و تصحیح می‌کردم. حالا در ده دقیقه آزمون می‌سازم و نتیجه را همان‌جا می‌بینم. رابط فارسی و راست‌به‌چپش هم واقعاً تمیز است.</blockquote>
+        <figcaption><span class="avatar avatar--sm">س.ر</span><div><b>دکتر سارا رضایی</b><span>استاد مهندسی نرم‌افزار</span></div></figcaption>
+      </figure>
+      <figure class="quote-card">
+        <blockquote>روی موبایل بین مترو و کلاس آزمون دادم؛ هیچ‌چیز به‌هم نریخت و تایمر دقیق بود. کارنامه هم دقیقاً نشان می‌دهد کدام مبحث را باید دوباره بخوانم.</blockquote>
+        <figcaption><span class="avatar avatar--sm">م.ک</span><div><b>مهدی کریمی</b><span>دانشجوی کارشناسی ارشد</span></div></figcaption>
+      </figure>
+      <figure class="quote-card">
+        <blockquote>تنوع نوع سؤال برای ما حیاتی بود؛ از مرتب‌سازی مراحل تا بارگذاری فایل پروژه. آریو همه را دارد و استفاده از آن برای دانشجوها بدون آموزش قبلی ممکن است.</blockquote>
+        <figcaption><span class="avatar avatar--sm">آ.ن</span><div><b>آزاده نوری</b><span>دبیر ریاضی، دبیرستان فرزانگان</span></div></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tint" id="faq" aria-labelledby="faqTitle">
+  <div class="container">
+    <div class="faq-layout">
+      <div class="faq-aside">
+        <span class="eyebrow eyebrow--soft">سؤالات متداول</span>
+        <h2 id="faqTitle">سؤالی دارید؟ شاید پاسخش همین‌جا باشد.</h2>
+        <p>اگر پاسخ‌تان را پیدا نکردید، برای ما بنویسید؛ خوشحال می‌شویم کمک کنیم.</p>
+        <a class="btn btn-secondary" href="mailto:hello@arioexam.ir"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-mail"></use></svg>پشتیبانی</a>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>آیا استفاده از آریو واقعاً رایگان است؟<span class="faq-toggle"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg></span></summary>
+          <div class="faq-answer">بله. ساخت آزمون، برگزاری، تصحیح خودکار و دریافت کارنامه در آریو کاملاً رایگان است و هیچ پرداختی در مسیر استفاده وجود ندارد. هیچ قابلیتی پشت پرداخت قفل نشده است.</div>
+        </details>
+        <details class="faq-item">
+          <summary>چه نوع سؤال‌هایی را می‌توانم طراحی کنم؟<span class="faq-toggle"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg></span></summary>
+          <div class="faq-answer">ده نوع سؤال پشتیبانی می‌شود: تک‌گزینه‌ای، چندگزینه‌ای، صحیح یا غلط، پاسخ کوتاه، تشریحی، جای خالی، تطبیق، مرتب‌سازی، عددی و بارگذاری فایل. برای هر نوع، تنظیمات اختصاصی مثل نمره‌دهی جزئی یا بازه‌ی خطا در دسترس است.</div>
+        </details>
+        <details class="faq-item">
+          <summary>آیا آزمون‌ها تصحیح خودکار می‌شوند؟<span class="faq-toggle"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg></span></summary>
+          <div class="faq-answer">سؤال‌های بسته به‌صورت آنی و خودکار تصحیح می‌شوند. برای سؤال‌های تشریحی، ابزار تصحیح دستی و بازخورددهی در پنل معلم قرار دارد تا قضاوت انسانی جای خودش را داشته باشد.</div>
+        </details>
+        <details class="faq-item">
+          <summary>دانشجویان چگونه در آزمون شرکت می‌کنند؟<span class="faq-toggle"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg></span></summary>
+          <div class="faq-answer">پس از انتشار آزمون، یک لینک اختصاصی ساخته می‌شود. دانشجو با همان لینک، بدون نصب برنامه، آزمون را در مرورگر باز می‌کند، با حساب کاربری خود وارد می‌شود و پاسخ می‌دهد. اگر آزمون خصوصی باشد، کد ورود را از معلم می‌گیرد.</div>
+        </details>
+        <details class="faq-item">
+          <summary>آیا آریو در موبایل هم کار می‌کند؟<span class="faq-toggle"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg></span></summary>
+          <div class="faq-answer">بله. رابط آریو به‌صورت کاملاً واکنش‌گرا طراحی شده و تجربه‌ی آزمون در موبایل، تبلت و رایانه یکپارچه است. همه‌ی اجزا، از نقشه‌ی سؤال تا بارگذاری فایل، روی صفحه‌های کوچک هم قابل استفاده‌اند.</div>
+        </details>
+        <details class="faq-item">
+          <summary>آیا اطلاعات و پاسخ‌های من امن است؟<span class="faq-toggle"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg></span></summary>
+          <div class="faq-answer">پاسخ‌ها روی سرور ذخیره می‌شوند و فقط معلم آزمون و خود دانشجو به آن‌ها دسترسی دارند. دسترسی‌ها نقش‌محور کنترل می‌شود و کلید پاسخ سؤال‌ها هرگز به دانشجو نمایش داده نمی‌شود.</div>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="ctaTitle">
+  <div class="container">
+    <div class="cta-band">
+      <img class="cta-band__art" src="{% static 'img/art/cta-orbit.webp' %}" width="1536" height="1024" alt="" loading="lazy" decoding="async">
+      <div class="cta-band__copy">
+        <h2 id="ctaTitle">اولین آزمون‌تان را همین حالا بسازید؛ کمتر از ده دقیقه وقت می‌گیرد.</h2>
+        <p>بدون کارت بانکی، بدون تبلیغات، برای همیشه رایگان.</p>
+        <div class="cta-band__actions">
+          <a class="btn btn-accent btn--lg" href="{% if user.is_authenticated %}{% if user.is_teacher %}{% url 'exams:builder_new' %}{% else %}{% url 'exams:list' %}{% endif %}{% else %}{% url 'accounts:register' %}{% endif %}">شروع رایگان<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+          <a class="btn btn--lg cta-band__ghost" href="{% url 'exams:list' %}">دیدن آزمون‌ها</a>
+        </div>
+        <p class="cta-band__note"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield-check"></use></svg>بدون کارت بانکی · بدون تبلیغات · برای همیشه رایگان</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block body_end %}
+  <script type="application/ld+json">{{ structured_data|as_json_ld }}</script>
+{% endblock %}

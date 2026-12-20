@@ -1,0 +1,24 @@
+{% load static %}
+<div class="toast-stack" aria-live="polite" aria-atomic="false">
+  {% for message in messages %}
+    <div class="toast toast--{{ message.tags|default:'info' }}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}" data-server-toast>
+      <div class="toast__icon">
+        {% if message.tags == 'success' %}
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg>
+        {% elif message.tags == 'error' %}
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-circle"></use></svg>
+        {% elif message.tags == 'warning' %}
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-triangle"></use></svg>
+        {% else %}
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>
+        {% endif %}
+      </div>
+      <div class="toast__content">
+        <div class="toast__title">{{ message }}</div>
+      </div>
+      <button class="toast__close" type="button" aria-label="بستن اعلان" data-toast-close>
+        <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg>
+      </button>
+    </div>
+  {% endfor %}
+</div>

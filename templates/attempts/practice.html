@@ -1,0 +1,207 @@
+{% extends "base_app.html" %}
+{% load static ario %}
+
+{% block title %}تمرین اشتباهات | آریو{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}app-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/runner.css' %}">{% endblock %}
+{% block extra_js %}<script defer src="{% static 'js/practice.js' %}"></script>{% endblock %}
+{% block app_crumb %}تمرین اشتباهات{% endblock %}
+{% block app_heading %}تمرین اشتباهات{% endblock %}
+
+{% block app_content %}
+  <div class="greeting">
+    <div>
+      <h1>تمرین اشتباهات{% if exam %} — {{ exam.title }}{% endif %}</h1>
+      <p>
+        <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-refresh"></use></svg>
+        <span>هر پاسخ را همان لحظه بررسی کن و توضیحش را ببین. این تمرین <strong>نمره‌ای ندارد</strong> و روی کارنامه و تعداد تلاش‌های تو اثری نمی‌گذارد.</span>
+      </p>
+    </div>
+    <div class="greeting__actions">
+      <a class="btn btn-secondary btn--sm" href="{{ back_url }}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-right"></use></svg>بازگشت به کارنامه</a>
+    </div>
+  </div>
+
+  <section class="panel practice-panel" aria-labelledby="practiceProgressTitle">
+    <div class="panel__head">
+      <div>
+        <h2 class="panel__title" id="practiceProgressTitle">پیشرفت تمرین</h2>
+        <p class="panel__sub"><span data-practice-answered>{{ answered_count|fa_digits }}</span> از {{ total|fa_digits }} سؤال بررسی شده</p>
+      </div>
+      <span class="badge badge--brand"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg><span data-practice-correct>{{ correct_count|fa_digits }}</span> پاسخ درست</span>
+    </div>
+    <div class="panel__body">
+      <div class="progress" role="progressbar" aria-label="پیشرفت تمرین" aria-valuemin="0" aria-valuemax="{{ total }}" aria-valuenow="{{ answered_count }}" data-practice-progress>
+        <span data-practice-progress-bar style="width:{% if total %}{% widthratio answered_count total 100 %}{% else %}0{% endif %}%"></span>
+      </div>
+
+      <div class="alert alert--green practice-done" role="status" data-practice-summary{% if not is_complete %} hidden{% endif %}>
+        <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg>
+        <div class="practice-done__body">
+          <strong>تمرین را کامل کردی!</strong>
+          <span><span data-summary-correct>{{ correct_count|fa_digits }}</span> پاسخ درست از {{ total|fa_digits }} سؤال. هر جا اشتباه بود، یک بار دیگر مرور کن.</span>
+        </div>
+        <div class="practice-done__actions">
+          {% if restart_url %}
+            <form method="post" action="{{ restart_url }}">
+              {% csrf_token %}
+              <button class="btn btn-primary btn--sm" type="submit"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-refresh"></use></svg>تمرین دوباره</button>
+            </form>
+          {% endif %}
+          <a class="btn btn-secondary btn--sm" href="{{ back_url }}">بازگشت به کارنامه</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="practice-list" data-practice-list>
+    {% for item in rows %}
+      <article class="panel practice-q" data-practice-q data-qid="{{ item.id }}" data-qtype="{{ item.type }}" data-checked="{{ item.checked|yesno:'true,false' }}" data-correct-text="{{ item.correct_text }}" data-explanation="{{ item.explanation }}" aria-labelledby="pq{{ item.id }}Title">
+        <div class="panel__head">
+          <div>
+            <h2 class="panel__title" id="pq{{ item.id }}Title">
+              <span class="practice-q__num">{{ item.number|fa_digits }}</span>
+              سؤال {{ item.number|fa_digits }}
+            </h2>
+            <p class="panel__sub">
+              <span class="qtype {% if item.type_tone %}{{ item.type_tone }}{% endif %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-{{ item.type_icon }}"></use></svg>{{ item.type_label }}</span>
+              {% if item.topic %}<span class="dot-sep"></span>مبحث: {{ item.topic }}{% endif %}
+              <span class="dot-sep"></span>{{ item.points|fa_num }} امتیاز
+            </p>
+          </div>
+        </div>
+        <div class="panel__body">
+          <fieldset class="practice-field" {% if item.checked %}disabled{% endif %}>
+            {% if item.type != 'fill' %}<legend class="sr-only">پاسخ سؤال {{ item.number|fa_digits }}</legend><p class="qcard__stem">{{ item.stem }}</p>{% endif %}
+
+            {% if item.type == 'single' %}
+              <div class="choice-list" role="radiogroup" aria-label="گزینه‌های سؤال {{ item.number|fa_digits }}">
+                {% for option in item.options %}
+                  <label class="choice">
+                    <input class="choice__input" type="radio" name="pq{{ item.id }}" value="{{ option.id }}"{% if item.response == option.id %} checked{% endif %}>
+                    <span class="choice__mark"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg></span>
+                    <span class="choice__key">{{ forloop.counter|fa_digits }}</span>
+                    <span class="choice__text">{{ option.text }}</span>
+                  </label>
+                {% endfor %}
+              </div>
+
+            {% elif item.type == 'multi' %}
+              <div class="choice-list" role="group" aria-label="گزینه‌های سؤال {{ item.number|fa_digits }}">
+                {% for option in item.options %}
+                  <label class="choice choice--multi">
+                    <input class="choice__input" type="checkbox" name="pq{{ item.id }}" value="{{ option.id }}"{% if item.response and option.id in item.response %} checked{% endif %}>
+                    <span class="choice__mark"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg></span>
+                    <span class="choice__key">{{ forloop.counter|fa_digits }}</span>
+                    <span class="choice__text">{{ option.text }}</span>
+                  </label>
+                {% endfor %}
+              </div>
+
+            {% elif item.type == 'truefalse' %}
+              <div class="tf-grid" role="radiogroup" aria-label="پاسخ درست یا نادرست سؤال {{ item.number|fa_digits }}">
+                <label class="tf-btn tf-btn--true">
+                  <input type="radio" name="pq{{ item.id }}" value="true"{% if item.response == 'true' or item.response == True %} checked{% endif %}>
+                  <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg>{{ item.labels.0 }}
+                </label>
+                <label class="tf-btn">
+                  <input type="radio" name="pq{{ item.id }}" value="false"{% if item.response == 'false' or item.response == False %} checked{% endif %}>
+                  <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x-circle"></use></svg>{{ item.labels.1 }}
+                </label>
+              </div>
+
+            {% elif item.type == 'fill' %}
+              <p class="fill-text">{{ item.stem }}</p>
+              <div class="answer-block">
+                <div class="row" style="gap:10px;flex-wrap:wrap">
+                  {% for blank in item.blank_fields %}
+                    <label class="blank-label" style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--faint)">
+                      <span>جای خالی {{ blank.number|fa_digits }}</span>
+                      <input class="blank-input" type="text" placeholder="پاسخ" aria-label="پاسخ جای خالی {{ blank.number|fa_digits }} سؤال {{ item.number|fa_digits }}" autocomplete="off" value="{{ blank.value }}" data-fill>
+                    </label>
+                  {% endfor %}
+                </div>
+              </div>
+
+            {% elif item.type == 'numeric' %}
+              <div class="answer-block">
+                <div class="numeric-wrap">
+                  <input type="text" inputmode="decimal" placeholder="پاسخ عددی" aria-label="پاسخ عددی سؤال {{ item.number|fa_digits }}" autocomplete="off" value="{{ item.response_text }}" data-numeric>
+                  {% if item.unit %}<span class="unit">{{ item.unit }}</span>{% endif %}
+                </div>
+              </div>
+
+            {% elif item.type == 'short' %}
+              <div class="answer-block">
+                <input class="input" type="text" maxlength="{{ item.max_length }}" placeholder="پاسخ کوتاه…" aria-label="پاسخ کوتاه سؤال {{ item.number|fa_digits }}" autocomplete="off" value="{{ item.response_text }}" data-text>
+              </div>
+
+            {% elif item.type == 'matching' %}
+              <div class="match-list">
+                {% for row in item.match_rows %}
+                  <div class="match-row">
+                    <span class="match-prompt">{{ row.left.text }}</span>
+                    <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg>
+                    <div class="match-select">
+                      <select class="select" aria-label="پاسخ تطبیق {{ row.left.text }}" data-match>
+                        <option value="">انتخاب گزینه…</option>
+                        {% for option in item.right %}
+                          <option value="{{ option.id }}"{% if row.selected == option.id %} selected{% endif %}>{{ option.text }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+
+            {% elif item.type == 'ordering' %}
+              <div class="order-list" data-order-list aria-label="ترتیب صحیح را بچین">
+                {% for thing in item.items %}
+                  <div class="order-row" data-order-item data-id="{{ thing.id }}">
+                    <span class="order-row__handle" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-grip"></use></svg></span>
+                    <span class="order-row__num" data-order-num>{{ forloop.counter|fa_digits }}</span>
+                    <span class="order-row__text">{{ thing.text }}</span>
+                    <div class="order-row__actions">
+                      <button type="button" data-order-up aria-label="انتقال به بالا"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-up"></use></svg></button>
+                      <button type="button" data-order-down aria-label="انتقال به پایین"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-down"></use></svg></button>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+              <p class="answer-hint"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>با دکمه‌های بالا و پایین، ترتیب درست را بچین.</p>
+            {% endif %}
+          </fieldset>
+
+          <div class="practice-feedback{% if item.checked and item.correct %} practice-feedback--ok{% elif item.checked %} practice-feedback--bad{% endif %}" data-practice-feedback role="status"{% if not item.checked %} hidden{% endif %}>
+            <span class="badge {% if item.correct %}badge--green{% else %}badge--rose{% endif %}" data-feedback-state>
+              <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-{% if item.correct %}check-circle{% else %}x-circle{% endif %}"></use></svg>
+              <span data-feedback-label>{% if item.correct %}پاسخ درست{% else %}پاسخ نادرست{% endif %}</span>
+            </span>
+            <div class="practice-feedback__body">
+              {% if item.correct_text %}<p><strong>پاسخ درست:</strong> <span data-feedback-correct>{{ item.correct_text }}</span></p>{% endif %}
+              {% if item.explanation %}<p><strong>توضیح:</strong> <span data-feedback-explain>{{ item.explanation }}</span></p>{% endif %}
+            </div>
+          </div>
+
+          <div class="practice-q__foot">
+            <button class="btn btn-primary btn--sm" type="button" data-practice-check{% if item.checked %} disabled{% endif %}>
+              <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg>
+              <span data-practice-check-label>{% if item.checked %}بررسی‌شده{% else %}بررسی پاسخ{% endif %}</span>
+            </button>
+            <span class="text-xs faint">پاسخ درست و توضیح، بلافاصله بعد از بررسی نمایش داده می‌شود.</span>
+          </div>
+        </div>
+      </article>
+    {% empty %}
+      <div class="empty-state">
+        <span class="empty-state__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg></span>
+        <h3>سؤالی برای تمرین نیست</h3>
+        <p>سؤال‌های این تمرین دیگر در دسترس نیستند؛ به کارنامه برگرد و دوباره تلاش کن.</p>
+        <a class="btn btn-secondary btn--sm" href="{{ back_url }}">بازگشت به کارنامه</a>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div hidden data-practice-config data-check-url="{{ check_url }}" data-total="{{ total }}" data-correct="{{ correct_count }}"></div>
+{% endblock %}

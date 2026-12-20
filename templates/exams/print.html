@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% load static ario %}
+
+{% block title %}برگه‌ی چاپی {{ exam.title }} | آریو{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}doc-body{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/print.css' %}">{% endblock %}
+
+{% block content %}
+<div class="doc-page">
+  <div class="doc-toolbar no-print">
+    <div class="doc-toolbar__group">
+      <a class="btn btn-secondary btn--sm" href="{% url 'exams:manage' exam.slug %}">
+        <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-right"></use></svg>
+        بازگشت به مدیریت
+      </a>
+      {% if include_key %}
+        <a class="btn btn-ghost btn--sm" href="?key=0">چاپ بدون کلید پاسخ</a>
+      {% else %}
+        <a class="btn btn-ghost btn--sm" href="?key=1">چاپ همراه کلید پاسخ</a>
+      {% endif %}
+    </div>
+    <div class="doc-toolbar__group">
+      <button class="btn btn-primary btn--sm" type="button" data-print>
+        <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-printer"></use></svg>
+        چاپ یا ذخیره به PDF
+      </button>
+    </div>
+  </div>
+
+  <article class="doc-sheet" aria-label="برگه‌ی آزمون {{ exam.title }}">
+    <header class="doc-head">
+      <div class="doc-head__brand">
+        <span class="doc-head__mark" aria-hidden="true">آ</span>
+        <div><strong>آریو</strong><span>سامانه‌ی ساخت و برگزاری آزمون آنلاین</span></div>
+      </div>
+      <div class="doc-head__meta">
+        <div>تاریخ چاپ: {{ printed_at|jalali:"%Y/%m/%d" }}</div>
+        <div>مدت آزمون: {{ exam.duration_minutes|fa_digits }} دقیقه</div>
+        <div>مجموع امتیاز: {{ exam.total_points|fa_num }}</div>
+      </div>
+    </header>
+
+    <h1 class="doc-title">{{ exam.title }}</h1>
+    <p class="doc-sub">
+      {{ exam.get_subject_display }} · سطح {{ exam.get_level_display }} · معلم: {{ exam.teacher.full_name }}
+      {% if exam.description %}<br>{{ exam.description|linebreaksbr }}{% endif %}
+    </p>
+
+    <div class="doc-pills">
+      <span class="doc-pill">{{ exam.question_count|fa_digits }} سؤال</span>
+      <span class="doc-pill">{{ exam.duration_minutes|fa_digits }} دقیقه</span>
+      <span class="doc-pill">{{ exam.total_points|fa_num }} امتیاز</span>
+      <span class="doc-pill">نمره‌ی قبولی: {{ pass_score|fa_num:1 }} از ۲۰</span>
+      {% if exam.wrong_penalty %}<span class="doc-pill">جریمه‌ی پاسخ غلط: {{ exam.wrong_penalty|fa_digits }}٪</span>{% endif %}
+    </div>
+
+    <div class="print-identity" aria-label="مشخصات پاسخ‌دهنده">
+      <div>نام و نام خانوادگی:<span></span></div>
+      <div>شماره دانشجویی:<span></span></div>
+      <div>تاریخ آزمون:<span></span></div>
+    </div>
+
+    <section aria-label="سؤال‌ها">
+      {% for row in rows %}
+        <div class="print-q">
+          <div class="print-q__head">
+            <span class="print-q__num">{{ row.number|fa_digits }}</span>
+            <span class="print-q__type">{{ row.type_label }}</span>
+            <span class="print-q__points">{{ row.points|fa_num }} امتیاز</span>
+          </div>
+          <p class="print-q__stem">{{ row.stem }}</p>
+
+          {% if row.question.type == 'single' or row.question.type == 'multi' %}
+            <ul class="print-options">
+              {% for option in row.options %}
+                <li class="print-option"><span class="print-option__key">{{ option.label }}</span><span>{{ option.text }}</span></li>
+              {% endfor %}
+            </ul>
+          {% elif row.question.type == 'truefalse' %}
+            <div class="print-tf">
+              <span><i aria-hidden="true"></i>{{ row.labels.0 }}</span>
+              <span><i aria-hidden="true"></i>{{ row.labels.1 }}</span>
+            </div>
+          {% elif row.question.type == 'fill' %}
+            <div class="print-blanks">
+              {% for blank in row.blanks %}
+                <span>جای خالی {{ forloop.counter|fa_digits }}<i aria-hidden="true"></i></span>
+              {% endfor %}
+            </div>
+          {% elif row.question.type == 'numeric' %}
+            <div class="print-blanks">
+              <span>پاسخ عددی<i aria-hidden="true"></i>{% if row.unit %}<b>{{ row.unit }}</b>{% endif %}</span>
+            </div>
+          {% elif row.question.type == 'short' %}
+            <div class="print-lines print-lines--short" aria-hidden="true"></div>
+          {% elif row.question.type == 'essay' %}
+            {% if row.guide %}<p class="print-note">راهنمای پاسخ: {{ row.guide }}</p>{% endif %}
+            <div class="print-lines" aria-hidden="true"></div>
+            <div class="print-lines" aria-hidden="true"></div>
+          {% elif row.question.type == 'matching' %}
+            <div class="print-pairs">
+              <div class="print-pairs__col">
+                <h4>ستون اول</h4>
+                <ol>
+                  {% for pair in row.pairs %}
+                    <li><b>{{ forloop.counter|fa_digits }}</b><span>{{ pair.left }}</span></li>
+                  {% endfor %}
+                </ol>
+              </div>
+              <div class="print-pairs__col">
+                <h4>ستون دوم (پاسخ را با حرف بنویسید)</h4>
+                <ol>
+                  {% for item in row.right_bank %}
+                    <li><b>{{ item.label }}</b><span>{{ item.text }}</span></li>
+                  {% endfor %}
+                </ol>
+              </div>
+            </div>
+          {% elif row.question.type == 'ordering' %}
+            <ol class="print-order">
+              {% for item in row.items %}<li>{{ item }}</li>{% endfor %}
+            </ol>
+            <p class="print-note">ترتیب درست را با نوشتن شماره‌ها مشخص کنید.</p>
+          {% elif row.question.type == 'upload' %}
+            <p class="print-note">پاسخ این سؤال به‌صورت فایل بارگذاری می‌شود{% if row.exts_text %} ({{ row.exts_text }}){% endif %}.</p>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p class="doc-sub">هنوز سؤالی به این آزمون اضافه نشده است.</p>
+      {% endfor %}
+    </section>
+
+    {% if include_key %}
+      <section class="print-key" aria-label="کلید پاسخ">
+        <h2>کلید پاسخ و توضیح</h2>
+        <p class="print-note">این بخش را می‌توانید پیش از توزیع برگه جدا یا حذف کنید.</p>
+        <table class="print-key__table">
+          <thead>
+            <tr><th scope="col">#</th><th scope="col">پاسخ درست</th><th scope="col">توضیح</th><th scope="col">امتیاز</th></tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <td>{{ row.number|fa_digits }}</td>
+                <td class="print-key__answer">{{ row.answer|default:"—" }}</td>
+                <td>{{ row.explanation|default:"—"|linebreaksbr }}</td>
+                <td>{{ row.points|fa_num }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+    {% endif %}
+
+    <footer class="report-foot">
+      <span>آریو — آزمون آنلاین رایگان</span>
+      <span>{{ exam.title }} · {{ exam.teacher.full_name }}</span>
+    </footer>
+  </article>
+</div>
+{% endblock %}

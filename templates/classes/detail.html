@@ -1,0 +1,266 @@
+{% extends "base_app.html" %}
+{% load static ario l10n %}
+
+{% block title %}{{ classroom.name }} | آریو{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}app-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/studio.css' %}">{% endblock %}
+{% block app_crumb %}{% if is_owner %}کلاس‌ها{% else %}کلاس‌های من{% endif %}{% endblock %}
+{% block app_heading %}{{ classroom.name }}{% endblock %}
+
+{% block app_content %}
+  <div class="greeting">
+    <div>
+      <h1>{{ classroom.name }}{% if classroom.is_archived %} <span class="badge badge--neutral">بایگانی‌شده</span>{% endif %}</h1>
+      <p>
+        <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-user"></use></svg>
+        <span>معلم: {{ classroom.teacher.full_name|default:classroom.teacher.email }}</span>
+        <span class="dot-sep"></span>
+        {% if is_owner %}
+          <span>کد عضویت: <strong class="code-chip code-chip--sm">{{ classroom.code }}</strong></span>
+        {% else %}
+          <span>{{ classroom.memberships.count|fa_digits }} عضو</span>
+        {% endif %}
+      </p>
+    </div>
+    <div class="greeting__actions">
+      {% if is_owner %}
+        <a class="btn btn-secondary btn--sm" href="{% url 'classes:teacher_list' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-right"></use></svg>همه‌ی کلاس‌ها</a>
+        <form method="post" action="{% url 'classes:archive' classroom.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-ghost btn--sm" type="submit"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-archive"></use></svg>{% if classroom.is_archived %}خروج از بایگانی{% else %}بایگانی کلاس{% endif %}</button>
+        </form>
+      {% else %}
+        <a class="btn btn-secondary btn--sm" href="{% url 'classes:join' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-right"></use></svg>کلاس‌های من</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if is_owner %}
+    {% if classroom.description %}
+      <div class="alert alert--brand" style="margin-bottom:14px">
+        <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>
+        <div>{{ classroom.description }}</div>
+      </div>
+    {% endif %}
+
+    <div class="stat-grid">
+      <article class="stat-card">
+        <div class="stat-card__top"><span class="stat-card__label">اعضای کلاس</span><span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg></span></div>
+        <div class="stat-card__value"><span data-count="{{ member_count|unlocalize }}">{{ member_count|fa_digits }}</span><span class="unit">نفر</span></div>
+        <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-lock"></use></svg>عضویت با کد {{ classroom.code }}</span><span>محدود به کلاس</span></div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-card__top"><span class="stat-card__label">آزمون‌های کلاس</span><span class="stat-icon stat-icon--violet"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clipboard"></use></svg></span></div>
+        <div class="stat-card__value"><span data-count="{{ exam_stats|length|unlocalize }}">{{ exam_stats|length|fa_digits }}</span><span class="unit">آزمون</span></div>
+        <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-list-checks"></use></svg>{{ attempt_total|fa_digits }} پاسخ ثبت‌شده</span><span>اعضای کلاس</span></div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-card__top"><span class="stat-card__label">میانگین کلاس</span><span class="stat-icon stat-icon--teal"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-target"></use></svg></span></div>
+        <div class="stat-card__value"><span data-count="{{ overall_average|unlocalize }}" data-decimals="1">{{ overall_average|fa_num:1 }}</span><span class="unit">٪</span></div>
+        <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trending-up"></use></svg>میانگین درصد نمره</span><span>روی آزمون‌های کلاس</span></div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-card__top"><span class="stat-card__label">نرخ قبولی کلاس</span><span class="stat-icon stat-icon--amber"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-award"></use></svg></span></div>
+        <div class="stat-card__value"><span data-count="{{ overall_pass_rate|unlocalize }}">{{ overall_pass_rate|fa_digits }}</span><span class="unit">٪</span></div>
+        <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg>نسبت به نمره‌ی قبولی هر آزمون</span><span>کارنامه‌های قبول</span></div>
+      </article>
+    </div>
+
+    <div class="dashboard-grid" style="margin-top:16px">
+      <section class="panel span-7" aria-labelledby="classExamsTitle">
+        <div class="panel__head">
+          <div>
+            <h2 class="panel__title" id="classExamsTitle">آزمون‌های کلاس</h2>
+            <p class="panel__sub">فقط اعضای همین کلاس می‌توانند در این آزمون‌ها شرکت کنند</p>
+          </div>
+        </div>
+        <div class="panel__body">
+          {% if exam_stats %}
+            <div class="table-wrap" role="region" tabindex="0" aria-label="جدول آزمون‌های کلاس">
+              <table class="data-table">
+                <caption class="sr-only">آزمون‌های اختصاص‌یافته به کلاس {{ classroom.name }} و عملکرد اعضا</caption>
+                <thead>
+                  <tr><th scope="col">آزمون</th><th scope="col">شرکت‌کننده</th><th scope="col">میانگین</th><th scope="col">قبولی</th><th scope="col"><span class="sr-only">عملیات</span></th></tr>
+                </thead>
+                <tbody>
+                  {% for row in exam_stats %}
+                    <tr>
+                      <td>
+                        <span class="manage-exam-name">
+                          <span class="manage-exam-icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clipboard"></use></svg></span>
+                          <span>
+                            <strong><a href="{% url 'exams:manage' row.exam.slug %}">{{ row.exam.title }}</a></strong>
+                            <span>{% if row.exam.is_archived %}بایگانی{% elif row.exam.is_open %}فعال{% elif row.exam.status == 'draft' %}پیش‌نویس{% else %}بسته{% endif %}{% if row.exam.is_private %} · خصوصی{% endif %}</span>
+                          </span>
+                        </span>
+                      </td>
+                      <td>{{ row.participants|fa_digits }} نفر</td>
+                      <td class="strong">{% if row.attempts %}{{ row.average|fa_num:1 }}٪{% else %}—{% endif %}</td>
+                      <td>{% if row.attempts %}{{ row.pass_rate|fa_digits }}٪{% else %}—{% endif %}</td>
+                      <td>
+                        <div class="table-actions">
+                          <form method="post" action="{% url 'classes:unassign_exam' classroom.pk row.exam.pk %}" data-confirm="آزمون «{{ row.exam.title }}» از کلاس «{{ classroom.name }}» برداشته شود؟">
+                            {% csrf_token %}
+                            <button class="icon-btn icon-btn--danger" type="submit" aria-label="برداشتن آزمون {{ row.exam.title }} از کلاس"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg></button>
+                          </form>
+                        </div>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="empty-state" style="padding:24px 12px">
+              <span class="empty-state__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clipboard"></use></svg></span>
+              <h3>هنوز آزمونی به این کلاس اختصاص نیافته</h3>
+              <p>از فرم پایین همین صفحه یکی از آزمون‌هایت را انتخاب کن تا فقط اعضای کلاس به آن دسترسی داشته باشند.</p>
+            </div>
+          {% endif %}
+
+          <form class="class-assign" method="post" action="{% url 'classes:assign_exam' classroom.pk %}">
+            {% csrf_token %}
+            <label class="field__label" for="assignExam">اختصاص آزمون تازه به کلاس</label>
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              <select class="select" id="assignExam" name="exam" required aria-label="انتخاب آزمون برای اختصاص به کلاس">
+                <option value="">انتخاب آزمون…</option>
+                {% for exam in available_exams %}
+                  <option value="{{ exam.pk }}">{{ exam.title }}{% if exam.status == 'draft' %} (پیش‌نویس){% endif %}</option>
+                {% endfor %}
+              </select>
+              <button class="btn btn-primary btn--sm" type="submit"{% if not available_exams %} disabled{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg>اختصاص بده</button>
+            </div>
+            {% if not available_exams %}<p class="field__hint" style="margin-top:6px">آزمون دیگری برای اختصاص نمانده؛ از <a class="panel-link" href="{% url 'exams:builder_new' %}">آزمون‌ساز</a> آزمون تازه بساز.</p>{% endif %}
+          </form>
+        </div>
+      </section>
+
+      <section class="panel span-5" aria-labelledby="announceTitle">
+        <div class="panel__head">
+          <div>
+            <h2 class="panel__title" id="announceTitle">پیام به کلاس</h2>
+            <p class="panel__sub">برای همه‌ی اعضا اعلان فرستاده می‌شود</p>
+          </div>
+        </div>
+        <div class="panel__body">
+          <form class="class-form" method="post" action="{% url 'classes:announce' classroom.pk %}">
+            {% csrf_token %}
+            <div class="field">
+              <label class="field__label" for="announceMessage">متن پیام</label>
+              <textarea class="textarea" id="announceMessage" name="message" rows="3" maxlength="500" required placeholder="مثلاً: آزمون فصل ۲ پنج‌شنبه ساعت ۱۰ برگزار می‌شود…"></textarea>
+            </div>
+            <button class="btn btn-primary btn--sm" type="submit"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-send"></use></svg>فرستادن پیام</button>
+          </form>
+          <div class="access-facts" style="margin-top:14px">
+            <div><span>کد عضویت کلاس</span><strong class="code-chip">{{ classroom.code }}</strong></div>
+            <div><span>راه عضویت دانشجویان</span><strong>ورود به «کلاس‌های من» و وارد کردن کد</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel span-12" aria-labelledby="membersTitle">
+        <div class="panel__head">
+          <div>
+            <h2 class="panel__title" id="membersTitle">اعضا و گزارش عملکرد</h2>
+            <p class="panel__sub">{{ member_count|fa_digits }} دانشجو در این کلاس</p>
+          </div>
+        </div>
+        <div class="panel__body">
+          {% if member_rows %}
+            <div class="table-wrap" role="region" tabindex="0" aria-label="جدول اعضای کلاس">
+              <table class="data-table">
+                <caption class="sr-only">اعضای کلاس {{ classroom.name }} و عملکردشان در آزمون‌های کلاس</caption>
+                <thead>
+                  <tr><th scope="col">دانشجو</th><th scope="col">آزمون‌ها</th><th scope="col">میانگین</th><th scope="col">قبولی</th><th scope="col">آخرین فعالیت</th><th scope="col"><span class="sr-only">عملیات</span></th></tr>
+                </thead>
+                <tbody>
+                  {% for row in member_rows %}
+                    <tr>
+                      <td>
+                        <span class="manage-exam-name">
+                          <span class="avatar avatar--sm {{ row.student.avatar_class }}">{% if row.student.avatar %}<img src="{{ row.student.avatar.url }}" alt="{{ row.student.full_name }}">{% else %}{{ row.student.initials }}{% endif %}</span>
+                          <span><strong>{{ row.student.full_name|default:row.student.email }}</strong><span>{{ row.student.email }}</span></span>
+                        </span>
+                      </td>
+                      <td>{{ row.attempts|fa_digits }}</td>
+                      <td class="strong">{% if row.attempts %}{{ row.average|fa_num:1 }}٪{% else %}—{% endif %}</td>
+                      <td>{% if row.attempts %}{{ row.passed|fa_digits }}{% else %}—{% endif %}</td>
+                      <td class="muted">{% if row.last_active %}{{ row.last_active|jalali:"%d %B %Y" }}{% else %}هنوز آزمونی نداده{% endif %}</td>
+                      <td>
+                        <div class="table-actions">
+                          <form method="post" action="{% url 'classes:remove_member' classroom.pk row.student.pk %}" data-confirm="{{ row.student.full_name|default:row.student.email }} از کلاس «{{ classroom.name }}» حذف شود؟">
+                            {% csrf_token %}
+                            <button class="icon-btn icon-btn--danger" type="submit" aria-label="حذف {{ row.student.full_name|default:row.student.email }} از کلاس"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trash"></use></svg></button>
+                          </form>
+                        </div>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="empty-state" style="padding:28px 12px">
+              <span class="empty-state__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg></span>
+              <h3>هنوز کسی عضو کلاس نشده</h3>
+              <p>کد عضویت <strong class="code-chip code-chip--sm">{{ classroom.code }}</strong> را به دانشجویان بده تا از بخش «کلاس‌های من» به کلاس بپیوندند.</p>
+            </div>
+          {% endif %}
+        </div>
+      </section>
+    </div>
+  {% else %}
+    <div class="stat-grid">
+      <article class="stat-card">
+        <div class="stat-card__top"><span class="stat-card__label">آزمون‌های کلاس</span><span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clipboard"></use></svg></span></div>
+        <div class="stat-card__value"><span data-count="{{ exam_total|unlocalize }}">{{ exam_total|fa_digits }}</span><span class="unit">آزمون</span></div>
+        <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-lock"></use></svg>مخصوص اعضای کلاس</span><span>فقط برای تو باز است</span></div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-card__top"><span class="stat-card__label">اعضای کلاس</span><span class="stat-icon stat-icon--teal"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg></span></div>
+        <div class="stat-card__value"><span data-count="{{ classmate_count|unlocalize }}">{{ classmate_count|fa_digits }}</span><span class="unit">نفر</span></div>
+        <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-graduation"></use></svg>هم‌کلاسی‌های تو</span><span>با کد عضویت</span></div>
+      </article>
+    </div>
+
+    <section class="panel" style="margin-top:16px" aria-labelledby="studentClassExamsTitle">
+      <div class="panel__head">
+        <div>
+          <h2 class="panel__title" id="studentClassExamsTitle">آزمون‌های این کلاس</h2>
+          <p class="panel__sub">فقط آزمون‌هایی که معلم برای کلاس تو منتشر کرده است</p>
+        </div>
+      </div>
+      <div class="panel__body" style="display:grid;gap:8px">
+        {% for row in exam_rows %}
+          <div class="exam-row exam-row--static">
+            <span class="date-tile{% cycle '' ' date-tile--teal' ' date-tile--amber' %}">
+              {% if row.exam.starts_at %}<strong>{{ row.exam.starts_at|jalali:"%d" }}</strong><span>{{ row.exam.starts_at|jalali:"%B" }}</span>{% else %}<strong>—</strong><span>آزاد</span>{% endif %}
+            </span>
+            <span class="exam-row__body">
+              <span class="exam-row__title">{{ row.exam.title }}</span>
+              <span class="exam-row__meta">
+                <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-timer"></use></svg>{{ row.exam.duration_minutes|fa_digits }} دقیقه</span>
+                <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-list-checks"></use></svg>{{ row.exam.stat_questions|fa_digits }} سؤال</span>
+                {% if row.attempt %}<span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg>شرکت کرده‌ای: {{ row.attempt.percentage|fa_num:1 }}٪</span>{% endif %}
+              </span>
+            </span>
+            <span class="exam-row__action exam-row__action--btn">
+              {% if row.attempt %}
+                <a class="btn btn-secondary btn--sm" href="{% url 'attempts:result' row.attempt.pk %}">کارنامه</a>
+              {% else %}
+                <a class="btn btn-primary btn--sm" href="{% url 'exams:detail' row.exam.slug %}">مشاهده<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+              {% endif %}
+            </span>
+          </div>
+        {% empty %}
+          <div class="empty-state" style="padding:28px 12px">
+            <span class="empty-state__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clipboard"></use></svg></span>
+            <h3>هنوز آزمونی برای این کلاس منتشر نشده</h3>
+            <p>به‌محض اینکه معلم آزمونی برای کلاس منتشر کند، اینجا نمایش داده می‌شود و اعلان می‌گیری.</p>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load static ario %}
+
+{% block title %}کارنامه‌ی چاپی {{ exam.title }} | آریو{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}doc-body{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/print.css' %}">{% endblock %}
+
+{% block content %}
+<div class="doc-page">
+  <div class="doc-toolbar no-print">
+    <div class="doc-toolbar__group">
+      {% if is_owner %}
+        <a class="btn btn-secondary btn--sm" href="{% url 'attempts:result' attempt.pk %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-right"></use></svg>بازگشت به کارنامه</a>
+      {% else %}
+        <a class="btn btn-secondary btn--sm" href="{% url 'exams:manage' exam.slug %}#results"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-right"></use></svg>بازگشت به مدیریت آزمون</a>
+      {% endif %}
+    </div>
+    <div class="doc-toolbar__group">
+      <button class="btn btn-primary btn--sm" type="button" data-print><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-printer"></use></svg>چاپ یا ذخیره به PDF</button>
+    </div>
+  </div>
+
+  <article class="doc-sheet" aria-label="کارنامه‌ی آزمون {{ exam.title }}">
+    <header class="doc-head">
+      <div class="doc-head__brand">
+        <span class="doc-head__mark" aria-hidden="true">آ</span>
+        <div><strong>آریو</strong><span>سامانه‌ی ساخت و برگزاری آزمون آنلاین</span></div>
+      </div>
+      <div class="doc-head__meta">
+        <div>تاریخ چاپ: {{ printed_at|jalali:"%Y/%m/%d" }}</div>
+        <div>مدت پاسخ‌گویی: {% if elapsed %}{{ elapsed|duration }}{% else %}—{% endif %}</div>
+        <div>مجموع امتیاز: {{ attempt.score|fa_num }} از {{ attempt.max_score|fa_num }}</div>
+      </div>
+    </header>
+
+    <h1 class="doc-title">کارنامه‌ی {{ exam.title }}</h1>
+    <p class="doc-sub">{{ exam.get_subject_display }} · سطح {{ exam.get_level_display }} · معلم: {{ teacher.full_name|default:teacher.email }}</p>
+
+    <div class="report-hero">
+      <div class="report-hero__score">
+        <strong>{{ score_20|fa_num:1 }}</strong>
+        <span>از ۲۰ ({{ score_percent|fa_digits }}٪)</span>
+      </div>
+      <div class="report-hero__meta">
+        <div>دانشجو: <strong>{{ student.full_name|default:student.email }}</strong></div>
+        <div>تاریخ آزمون: {% if attempt.submitted_at %}{{ attempt.submitted_at|jalali:"%d %B %Y — %H:%M" }}{% else %}{{ attempt.started_at|jalali:"%d %B %Y" }}{% endif %}</div>
+        <div>نمره‌ی قبولی: {{ pass_score_20|fa_num:1 }} از ۲۰ ({{ pass_percent|fa_digits }}٪)</div>
+      </div>
+      <span class="report-hero__verdict {% if passed %}report-hero__verdict--pass{% else %}report-hero__verdict--fail{% endif %}">
+        {% if pending_count %}در انتظار بازبینی{% elif passed %}قبول{% else %}نیاز به تلاش بیشتر{% endif %}
+      </span>
+    </div>
+
+    <div class="report-stats">
+      <div class="report-stat"><strong>{{ correct_count|fa_digits }}</strong><span>پاسخ درست</span></div>
+      <div class="report-stat"><strong>{{ wrong_count|fa_digits }}</strong><span>پاسخ نادرست</span></div>
+      <div class="report-stat"><strong>{{ unanswered|fa_digits }}</strong><span>بی‌پاسخ</span></div>
+      <div class="report-stat"><strong>{{ pending_count|fa_digits }}</strong><span>در انتظار بازبینی</span></div>
+    </div>
+
+    {% if type_stats %}
+      <div class="report-block">
+        <h2>عملکرد به تفکیک نوع سؤال</h2>
+        <table class="report-table">
+          <thead><tr><th>نوع سؤال</th><th>تعداد</th><th>درست</th><th>درصد</th></tr></thead>
+          <tbody>
+            {% for row in type_stats %}
+              <tr><td>{{ row.label }}</td><td>{{ row.count|fa_digits }}</td><td>{{ row.correct|fa_digits }}</td><td>{% if row.graded %}{{ row.percent|fa_digits }}٪{% else %}—{% endif %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+    {% if topic_stats %}
+      <div class="report-block">
+        <h2>عملکرد به تفکیک مبحث</h2>
+        <table class="report-table">
+          <thead><tr><th>مبحث</th><th>تعداد</th><th>درست</th><th>درصد</th></tr></thead>
+          <tbody>
+            {% for row in topic_stats %}
+              <tr><td>{{ row.label }}</td><td>{{ row.count|fa_digits }}</td><td>{{ row.correct|fa_digits }}</td><td>{% if row.graded %}{{ row.percent|fa_digits }}٪{% else %}—{% endif %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+    <div class="report-block">
+      <h2>ریز پاسخ‌ها</h2>
+      <table class="report-table">
+        <thead>
+          <tr><th>#</th><th>سؤال</th><th>پاسخ تو</th><th>پاسخ درست</th><th>وضعیت</th></tr>
+        </thead>
+        <tbody>
+          {% for item in review %}
+            <tr>
+              <td>{{ item.number|fa_digits }}</td>
+              <td>{{ item.question.stem|truncatechars:140 }}</td>
+              <td>{{ item.answer_text|default:"—"|truncatechars:120 }}</td>
+              <td>{% if item.correct_text %}{{ item.correct_text|truncatechars:120 }}{% else %}—{% endif %}</td>
+              <td><span class="report-status report-status--{{ item.status }}">{{ item.label }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if certificate %}
+      <div class="report-block">
+        <h2>گواهی پایان دوره</h2>
+        <p>کد استعلام گواهی: <span class="cert-code">{{ certificate.code }}</span></p>
+        <p class="cert-verify">نشانی استعلام: <a href="{{ verify_url }}">{{ verify_url }}</a></p>
+      </div>
+    {% endif %}
+
+    <footer class="report-foot">
+      <span>آریو — سامانه‌ی ساخت و برگزاری آزمون آنلاین</span>
+      <span>این کارنامه به‌صورت خودکار تولید شده است.</span>
+    </footer>
+  </article>
+</div>
+{% endblock %}

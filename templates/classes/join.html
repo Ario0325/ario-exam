@@ -1,0 +1,85 @@
+{% extends "base_app.html" %}
+{% load static ario %}
+
+{% block title %}کلاس‌های من | آریو{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}app-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/studio.css' %}">{% endblock %}
+{% block app_crumb %}پنل دانشجو{% endblock %}
+{% block app_heading %}کلاس‌های من{% endblock %}
+
+{% block app_content %}
+  <div class="greeting">
+    <div>
+      <h1>کلاس‌های تو</h1>
+      <p><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg><span>کد عضویت کلاس را از معلم بگیر و وارد کن تا آزمون‌های مخصوص کلاس برایت باز شود.</span></p>
+    </div>
+    <div class="greeting__actions">
+      <a class="btn btn-secondary btn--sm" href="{% url 'attempts:student_dashboard' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-home"></use></svg>داشبورد</a>
+    </div>
+  </div>
+
+  <div class="dashboard-grid">
+    <section class="panel span-5" aria-labelledby="joinTitle">
+      <div class="panel__head">
+        <div>
+          <h2 class="panel__title" id="joinTitle">عضویت با کد کلاس</h2>
+          <p class="panel__sub">کد ۶ نویسه‌ای را از معلم کلاس بگیر</p>
+        </div>
+      </div>
+      <div class="panel__body">
+        <form class="class-form" method="post" action="{% url 'classes:join' %}">
+          {% csrf_token %}
+          {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+          <div class="field">
+            <label class="field__label" for="joinCode">کد عضویت کلاس</label>
+            <input class="input input--code" id="joinCode" name="code" type="text" maxlength="10" required autocomplete="off" spellcheck="false" dir="ltr" placeholder="مثلاً K7M2QX" value="{{ entered_code }}">
+            <span class="field__hint">حروف بزرگ و کوچک فرقی ندارند.</span>
+          </div>
+          <button class="btn btn-primary btn--block" type="submit"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg>پیوستن به کلاس</button>
+        </form>
+        {% if next %}
+          <div class="alert alert--brand" style="margin-top:12px">
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>
+            <div>بعد از عضویت، مستقیم به آزمونی که می‌خواستی بازمی‌گردی.</div>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="panel span-7" aria-labelledby="myClassesTitle">
+      <div class="panel__head">
+        <div>
+          <h2 class="panel__title" id="myClassesTitle">کلاس‌های من</h2>
+          <p class="panel__sub">{{ memberships|length|fa_digits }} کلاس</p>
+        </div>
+      </div>
+      <div class="panel__body">
+        {% if memberships %}
+          <div class="class-grid">
+            {% for membership in memberships %}
+              <a class="class-card{% if membership.classroom.is_archived %} class-card--archived{% endif %}" href="{% url 'classes:detail' membership.classroom.pk %}">
+                <span class="class-card__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-graduation"></use></svg></span>
+                <span class="class-card__body">
+                  <span class="class-card__title">{{ membership.classroom.name }}{% if membership.classroom.is_archived %} <span class="badge badge--neutral">بایگانی</span>{% endif %}</span>
+                  <span class="class-card__meta">
+                    <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-user"></use></svg>{{ membership.classroom.teacher.full_name|default:membership.classroom.teacher.email }}</span>
+                    <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clipboard"></use></svg>{{ membership.classroom.stat_exams|fa_digits }} آزمون</span>
+                    <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg>{{ membership.classroom.stat_members|fa_digits }} عضو</span>
+                  </span>
+                </span>
+                <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state" style="padding:32px 12px">
+            <span class="empty-state__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg></span>
+            <h3>هنوز عضو کلاسی نیستی</h3>
+            <p>کد عضویت را از معلم بگیر و در فرم کنار صفحه وارد کن؛ بعد از آن آزمون‌های کلاس در اینجا نمایش داده می‌شوند.</p>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls static admin_list ario %}
+
+{% block title %}{% if cl.formset and cl.formset.errors %}خطا: {% endif %}{{ block.super }}{% endblock %}
+{% block extrastyle %}{{ block.super }}{% endblock %}
+{% block extrahead %}
+  {{ block.super }}
+  {% if cl.formset or action_form %}<script src="{% url 'admin:jsi18n' %}"></script>{% endif %}
+  {{ media.css }}
+  {{ media.js }}
+  <script src="{% static 'admin/js/filters.js' %}" defer></script>
+{% endblock %}
+{% block bodyclass %}{{ block.super }} app-{{ opts.app_label }} model-{{ opts.model_name }} change-list{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">میزکار</a>
+  <span class="adm-crumbs__sep">/</span>
+  <a href="{% url 'admin:app_list' app_label=cl.opts.app_label %}">{{ cl.opts.app_config.verbose_name }}</a>
+  <span class="adm-crumbs__sep">/</span>
+  <span>{{ cl.opts.verbose_name_plural|capfirst }}</span>
+</div>
+{% endblock %}
+{% block content_title %}{% endblock %}
+{% block coltype %}{% endblock %}
+
+{% block content %}
+<div id="content-main" class="adm-page adm-page--list">
+  <div class="adm-pagehead">
+    <div>
+      <h1>{{ cl.opts.verbose_name_plural|capfirst }}</h1>
+      <p class="adm-pagehead__sub">
+        {% if cl.query %}نتیجه‌ی جستجو برای «{{ cl.query }}»: {% endif %}
+        {% if cl.result_count %}{{ cl.result_count|fa_digits }} مورد{% else %}موردی برای نمایش نیست{% endif %}
+      </p>
+    </div>
+    <div class="adm-pagehead__tools">
+      {% if cl.has_filters %}
+        <button type="button" class="adm-btn adm-btn--ghost adm-filters-toggle" data-adm-filter-toggle aria-controls="changelist-filter" aria-expanded="false">
+          <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-filter"></use></svg>
+          <span>فیلترها</span>
+          {% if cl.has_active_filters %}<span class="adm-dot" aria-hidden="true"></span>{% endif %}
+        </button>
+      {% endif %}
+      {% block object-tools %}
+        <ul class="object-tools">
+          {% block object-tools-items %}{% change_list_object_tools %}{% endblock %}
+        </ul>
+      {% endblock %}
+    </div>
+  </div>
+
+  {% if cl.formset and cl.formset.errors %}
+    <p class="errornote">
+      {% blocktranslate count counter=cl.formset.total_error_count %}لطفاً خطای زیر را برطرف کن.{% plural %}لطفاً خطاهای زیر را برطرف کن.{% endblocktranslate %}
+    </p>
+    {{ cl.formset.non_form_errors }}
+  {% endif %}
+
+  <div class="module{% if cl.has_filters %} filtered{% endif %} adm-changelist" id="changelist">
+    <div class="changelist-form-container adm-changelist__main">
+      {% block search %}{% search_form cl %}{% endblock %}
+      {% block date_hierarchy %}{% if cl.date_hierarchy %}{% date_hierarchy cl %}{% endif %}{% endblock %}
+
+      <form id="changelist-form" method="post"{% if cl.formset and cl.formset.is_multipart %} enctype="multipart/form-data"{% endif %} novalidate>
+        {% csrf_token %}
+        {% if cl.formset %}<div>{{ cl.formset.management_form }}</div>{% endif %}
+
+        {% block result_list %}
+          {% if action_form and actions_on_top and cl.show_admin_actions %}{% admin_actions %}{% endif %}
+          {% result_list cl %}
+          {% if action_form and actions_on_bottom and cl.show_admin_actions %}{% admin_actions %}{% endif %}
+        {% endblock %}
+
+        {% block pagination %}{% pagination cl %}{% endblock %}
+      </form>
+    </div>
+
+    {% block filters %}
+      {% if cl.has_filters %}
+        <button type="button" class="adm-scrim adm-scrim--filters" data-adm-filter-scrim aria-label="بستن فیلترها" tabindex="-1" hidden></button>
+        <nav id="changelist-filter" class="adm-filters" aria-labelledby="changelist-filter-header">
+          <div class="adm-filters__head">
+            <h2 id="changelist-filter-header">
+              <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-filter"></use></svg>
+              فیلترها
+            </h2>
+            <button type="button" class="adm-iconbtn adm-filters__close" data-adm-filter-close aria-label="بستن فیلترها">
+              <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg>
+            </button>
+          </div>
+          {% if cl.is_facets_optional or cl.has_active_filters %}
+            <div class="adm-filters__extra" id="changelist-filter-extra-actions">
+              {% if cl.is_facets_optional %}
+                {% if cl.add_facets %}
+                  <a href="{{ cl.remove_facet_link }}" class="hidelink">پنهان‌کردن شمارش‌ها</a>
+                {% else %}
+                  <a href="{{ cl.add_facet_link }}" class="viewlink">نمایش شمارش‌ها</a>
+                {% endif %}
+              {% endif %}
+              {% if cl.has_active_filters %}
+                <a href="{{ cl.clear_all_filters_qs }}" class="adm-filters__clear">
+                  <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg>
+                  پاک‌کردن همه‌ی فیلترها
+                </a>
+              {% endif %}
+            </div>
+          {% endif %}
+          <div class="adm-filters__body">
+            {% for spec in cl.filter_specs %}{% admin_list_filter cl spec %}{% endfor %}
+          </div>
+        </nav>
+      {% endif %}
+    {% endblock %}
+  </div>
+</div>
+{% endblock %}

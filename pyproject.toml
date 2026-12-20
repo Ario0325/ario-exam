@@ -1,0 +1,49 @@
+# Tooling configuration for the local code-review gate.
+# Install optional dev tools with:  pip install -r requirements-dev.txt
+# Run the gate with:                python scripts/code_review.py
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+extend-exclude = [
+    "qa",
+    "backups",
+    "staticfiles",
+    ".workbuddy-ai",
+    "*/migrations",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "F",    # pyflakes: unused imports/variables, undefined names, duplicate keys
+    "W",    # pycodestyle warnings
+    "B",    # bugbear: likely bugs (mutable defaults, raise-from, zip strict, ...)
+    "UP",   # pyupgrade: modern Python idioms (project targets Python 3.10+)
+    "SIM",  # flake8-simplify
+    "C4",   # flake8-comprehensions
+    "PIE",  # flake8-pie
+    "I",    # import sorting
+]
+ignore = [
+    "E501",   # long lines are tolerated when they keep Persian strings intact
+    "SIM103", # explicit early-return chains read better in the view/model logic
+    "SIM108", # a plain if/else is sometimes clearer than a ternary
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/migrations/*.py" = ["E501", "I001", "F401"]
+"**/tests*.py" = ["B007", "B905"]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "AI_Module",
+    "Accounts_Module",
+    "Attempts_Module",
+    "Classes_Module",
+    "Core_Module",
+    "Exams_Module",
+    "Notifications_Module",
+    "Questions_Module",
+    "config",
+]

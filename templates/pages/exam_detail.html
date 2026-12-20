@@ -1,0 +1,235 @@
+{% extends "base_public.html" %}
+{% load static ario %}
+
+{% block extra_js %}<script defer src="{% static 'js/catalog.js' %}"></script>{% endblock %}
+
+{% block public_content %}
+<section class="detail-hero">
+  <div class="container">
+    <nav class="crumb" aria-label="مسیر صفحه">
+      <a href="{% url 'core:home' %}">خانه</a>
+      <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-chevron-left"></use></svg>
+      <a href="{% url 'exams:list' %}">آزمون‌ها</a>
+      <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-chevron-left"></use></svg>
+      <span aria-current="page">{{ exam.title }}</span>
+    </nav>
+
+    <div class="detail-hero__body">
+      <div class="row" style="gap:6px">
+        <span class="badge badge--brand"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{{ exam.cover_icon }}"></use></svg>{{ exam.get_subject_display }}</span>
+        <span class="badge badge--neutral">سطح {{ exam.get_level_display }}</span>
+        <span class="badge badge--green"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg>رایگان و بدون تبلیغ</span>
+        {% if exam.status != 'published' %}<span class="badge badge--amber">پیش‌نویس — فقط برای شما</span>{% endif %}
+      </div>
+      <h1>{{ exam.title }}</h1>
+      <p class="detail-hero__desc">{{ exam.description|default:"توضیحی برای این آزمون ثبت نشده است؛ با شروع آزمون، ساختار سؤال‌ها و زمان‌بندی را می‌بینید."|linebreaksbr }}</p>
+      <div class="detail-hero__meta">
+        <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-list-checks"></use></svg>{{ exam.question_count|fa_digits }} سؤال</span>
+        <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-timer"></use></svg>{{ exam.duration_minutes|fa_digits }} دقیقه</span>
+        <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg>{{ exam.participant_count|fa_num }} شرکت‌کننده</span>
+        <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-target"></use></svg>{{ exam.total_points|fa_num }} امتیاز</span>
+        {% if exam.published_at %}<span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-calendar"></use></svg>انتشار: {{ exam.published_at|jalali }}</span>{% endif %}
+      </div>
+      <div class="detail-teacher">
+        <span class="avatar avatar--sm {{ exam.teacher.avatar_class }}">{% if exam.teacher.avatar %}<img src="{{ exam.teacher.avatar.url }}" alt="{{ exam.teacher.full_name }}" width="32" height="32">{% else %}{{ exam.teacher.initials }}{% endif %}</span>
+        <div><strong>{{ exam.teacher.full_name }}</strong><span>{{ exam.teacher.major|default:"مدرس آریو" }} — {{ teacher_exam_count|fa_digits }} آزمون منتشرشده</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight detail-body">
+  <div class="container">
+    <div class="detail-layout">
+      <div class="detail-main">
+        <section class="detail-section" aria-labelledby="aboutTitle">
+          <h2 id="aboutTitle"><span class="detail-section__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg></span>درباره‌ی این آزمون</h2>
+          {% if exam.description %}
+            <p>{{ exam.description|linebreaksbr }}</p>
+          {% else %}
+            <p>این آزمون توسط {{ exam.teacher.full_name }} ساخته شده است. با شروع آزمون، سؤال‌ها یکی‌یکی نمایش داده می‌شوند و پاسخ‌های شما به‌صورت خودکار ذخیره می‌شود.</p>
+          {% endif %}
+          <div class="row" style="margin-top:14px;gap:8px">
+            <span class="tag">{{ exam.get_subject_display }}</span>
+            <span class="tag">سطح {{ exam.get_level_display }}</span>
+            <span class="tag">{{ exam.duration_minutes|fa_digits }} دقیقه</span>
+            <span class="tag">{{ exam.total_points|fa_num }} امتیاز</span>
+          </div>
+        </section>
+
+        <section class="detail-section" aria-labelledby="structureTitle">
+          <h2 id="structureTitle"><span class="detail-section__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-layers"></use></svg></span>ساختار سؤالات</h2>
+          <p class="detail-section__hint">{{ exam.question_count|fa_digits }} سؤال، {{ exam.total_points|fa_num }} امتیاز — ترکیب انواع سؤال در این آزمون.</p>
+          {% if type_breakdown %}
+            <div class="type-breakdown">
+              {% for row in type_breakdown %}
+                <div class="breakdown-row">
+                  <span class="breakdown-label"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{{ row.icon }}"></use></svg>{{ row.label }}</span>
+                  <span class="progress"><span style="width:{{ row.percent }}%"></span></span>
+                  <span class="breakdown-count">{{ row.count|fa_digits }} سؤال</span>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="hint">هنوز سؤالی به این آزمون اضافه نشده است.</p>
+          {% endif %}
+        </section>
+
+        <section class="detail-section" aria-labelledby="rulesTitle">
+          <h2 id="rulesTitle"><span class="detail-section__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield-check"></use></svg></span>قوانین و شرایط</h2>
+          <div class="rule-grid">
+            <div class="rule-item"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg><span>پاسخ‌ها به‌صورت خودکار در سرور ذخیره می‌شوند؛ اگر ناگهان صفحه بسته شود، با بازگشت می‌توانید ادامه دهید.</span></div>
+            <div class="rule-item"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clock"></use></svg><span>زمان آزمون {{ exam.duration_minutes|fa_digits }} دقیقه است و با شروع، شمارش معکوس آغاز می‌شود. پس از پایان زمان، پاسخ‌های ثبت‌شده ارسال می‌شوند.</span></div>
+            <div class="rule-item"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-lock"></use></svg><span>پاسخ‌های هر شرکت‌کننده خصوصی است{% if exam.shuffle_options %} و ترتیب گزینه‌ها برای هر نفر متفاوت است تا حفظ کردن جای پاسخ‌ها بی‌فایده شود.{% else %} و ترتیب گزینه‌ها برای همه‌ی شرکت‌کننده‌ها یکسان است.{% endif %}</span></div>
+            <div class="rule-item"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-refresh"></use></svg><span>{% if exam.attempts_allowed %}هر دانشجو تا {{ exam.attempts_allowed|fa_digits }} بار می‌تواند در این آزمون شرکت کند.{% else %}پس از ارسال، می‌توانید آزمون را دوباره و بدون محدودیت شرکت کنید.{% endif %}</span></div>
+            {% if exam.require_all %}<div class="rule-item rule-item--warn"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-triangle"></use></svg><span>پاسخ به همه‌ی سؤال‌ها برای ارسال نهایی الزامی است.</span></div>{% endif %}
+            <div class="rule-item"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg><span>شرکت در آزمون و دریافت کارنامه کاملاً رایگان است؛ هیچ پرداخت یا اشتراکی لازم نیست.</span></div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="detail-aside" aria-label="شروع و اطلاعات آزمون">
+        <div class="start-card">
+          <div class="start-card__top">
+            <div class="start-card__price">
+              <strong>رایگان</strong>
+              <span class="badge badge--green">بدون پرداخت</span>
+            </div>
+            <p class="start-card__note">آزمون همیشه رایگان است؛ فقط یک حساب کاربری لازم دارید.</p>
+          </div>
+          <div class="start-card__body">
+            <div class="start-info">
+              <div class="start-info-row"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-list-checks"></use></svg><span>تعداد سؤال</span><strong>{{ exam.question_count|fa_digits }} سؤال</strong></div>
+              <div class="start-info-row"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-timer"></use></svg><span>زمان آزمون</span><strong>{{ exam.duration_minutes|fa_digits }} دقیقه</strong></div>
+              <div class="start-info-row"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bar-chart"></use></svg><span>سطح دشواری</span><strong>{{ exam.get_level_display }}</strong></div>
+              <div class="start-info-row"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-refresh"></use></svg><span>تلاش مجاز</span><strong>{% if exam.attempts_allowed %}{{ remaining_attempts|fa_digits }} از {{ exam.attempts_allowed|fa_digits }}{% else %}نامحدود{% endif %}</strong></div>
+            </div>
+            {% if active_attempt %}
+              <a class="btn btn-primary btn--lg btn--block" href="{% url 'attempts:take' exam.slug %}">
+                ادامهٔ آزمون
+                <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-play"></use></svg>
+              </a>
+            {% elif can_start %}
+              <button class="btn btn-primary btn--lg btn--block" type="button" data-modal-open="startModal">
+                شروع آزمون
+                <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-play"></use></svg>
+              </button>
+            {% elif not exam.is_open %}
+              <span class="btn btn-secondary btn--lg btn--block is-disabled" aria-disabled="true">این آزمون در دسترس نیست</span>
+            {% else %}
+              <a class="btn btn-secondary btn--lg btn--block" href="{% url 'attempts:my_results' %}">تلاش‌های شما تکمیل شده<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+            {% endif %}
+            {% if not can_start and closed_reason %}
+              <p class="start-card__closed" role="note"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>{{ closed_reason }}</p>
+            {% endif %}
+            <ul class="start-features">
+              <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg>ذخیره‌ی خودکار پاسخ‌ها در حین آزمون</li>
+              <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg>کارنامه‌ی تحلیلی به تفکیک نوع سؤال</li>
+              <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg>مرور پاسخ‌ها همراه با توضیح</li>
+            </ul>
+            <div class="start-card__share">
+              <span>لینک آزمون را برای دوستانت بفرست</span>
+              <div class="row gap-2">
+                <button class="icon-btn icon-btn--bordered" type="button" data-copy="{{ share_url }}" aria-label="کپی لینک آزمون"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-copy"></use></svg></button>
+                {% if user.is_authenticated %}
+                  <button class="icon-btn icon-btn--bordered bookmark-btn{% if is_bookmarked %} is-active{% endif %}" type="button" data-bookmark-url="{% url 'exams:bookmark' exam.slug %}" aria-pressed="{% if is_bookmarked %}true{% else %}false{% endif %}" aria-label="نشان‌کردن آزمون"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bookmark"></use></svg></button>
+                {% else %}
+                  <a class="icon-btn icon-btn--bordered" href="{% url 'accounts:login' %}?next={{ exam.get_absolute_url|urlencode }}" aria-label="برای نشان‌کردن آزمون وارد شوید"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bookmark"></use></svg></a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="author-card">
+          <span class="avatar {{ exam.teacher.avatar_class }}">{% if exam.teacher.avatar %}<img src="{{ exam.teacher.avatar.url }}" alt="{{ exam.teacher.full_name }}" width="40" height="40" loading="lazy" decoding="async">{% else %}{{ exam.teacher.initials }}{% endif %}</span>
+          <div class="grow"><strong>{{ exam.teacher.full_name }}</strong><span>{{ exam.teacher.major|default:"مدرس آریو" }}</span></div>
+          <a class="btn btn-secondary btn--sm" href="{% url 'exams:list' %}?q={{ exam.teacher.full_name|urlencode }}">آزمون‌های او</a>
+        </div>
+
+        <div class="panel">
+          <div class="panel__head"><h2 class="panel__title">اطلاعات آزمون</h2><span class="badge badge--brand">رایگان</span></div>
+          <div class="panel__body">
+            <dl class="info-list">
+              <div class="info-row"><dt>تعداد سؤال</dt><dd>{{ exam.question_count|fa_digits }}</dd></div>
+              <div class="info-row"><dt>امتیاز کل</dt><dd>{{ exam.total_points|fa_num }}</dd></div>
+              <div class="info-row"><dt>زمان</dt><dd>{{ exam.duration_minutes|fa_digits }} دقیقه</dd></div>
+              <div class="info-row"><dt>نمایش پاسخ‌ها</dt><dd>{% if exam.show_answers %}پس از پایان{% else %}مخفی{% endif %}</dd></div>
+              <div class="info-row"><dt>ترتیب سؤال‌ها</dt><dd>{% if exam.shuffle_questions %}تصادفی{% else %}ثابت{% endif %}</dd></div>
+              <div class="info-row"><dt>ترتیب گزینه‌ها</dt><dd>{% if exam.shuffle_options %}متفاوت برای هر نفر{% else %}ثابت{% endif %}</dd></div>
+            </dl>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+{% if similar %}
+  <section class="section section--tight">
+    <div class="container">
+      <div class="row-between section-head" style="max-width: none">
+        <div class="stack stack--sm">
+          <span class="eyebrow eyebrow--soft">پیشنهاد بعدی</span>
+          <h2>آزمون‌های مشابه</h2>
+          <p>اگر این آزمون را دوست داشتی، این‌ها هم شاید به کارت بیاید.</p>
+        </div>
+        <a class="btn btn-secondary btn--sm" href="{% url 'exams:list' %}">همه‌ی آزمون‌ها<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+      </div>
+      <div class="exam-grid">
+        {% for item in similar %}
+          <article class="exam-card">
+            <div class="exam-cover {{ item.cover_class }}">
+              <span class="exam-cover__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{{ item.cover_icon }}"></use></svg></span>
+              <span class="cover-badge"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-timer"></use></svg>{{ item.duration_minutes|fa_digits }} دقیقه</span>
+            </div>
+            <div class="exam-card__body">
+              <div class="exam-card__tags"><span class="badge badge--brand">{{ item.get_subject_display }}</span><span class="badge badge--neutral">{{ item.get_level_display }}</span></div>
+              <h3 class="exam-card__title"><a href="{{ item.get_absolute_url }}">{{ item.title }}</a></h3>
+              <div class="exam-teacher"><span class="avatar avatar--sm {{ item.teacher.avatar_class }}">{% if item.teacher.avatar %}<img src="{{ item.teacher.avatar.url }}" alt="{{ item.teacher.full_name }}" width="32" height="32" loading="lazy" decoding="async">{% else %}{{ item.teacher.initials }}{% endif %}</span>{{ item.teacher.full_name }}</div>
+              <div class="exam-card__meta">
+                <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-list-checks"></use></svg>{{ item.question_count|fa_digits }} سؤال</span>
+                <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg>{{ item.participant_count|fa_num }}</span>
+                <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-target"></use></svg>{{ item.total_points|fa_num }} امتیاز</span>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}
+
+{% block body_end %}
+  <dialog class="modal modal--sm" id="startModal" aria-labelledby="startModalTitle">
+    <div class="modal__card">
+      <div class="modal__head">
+        <div>
+          <h2 class="modal__title" id="startModalTitle">آماده‌ای شروع کنی؟</h2>
+          <p class="modal__sub">قبل از شروع، این چند نکته را یک بار بخوان.</p>
+        </div>
+        <button class="icon-btn modal__close" type="button" data-modal-close aria-label="بستن"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg></button>
+      </div>
+      <div class="modal__body">
+        <div class="start-summary">
+          <div><strong>{{ exam.question_count|fa_digits }}</strong><span>سؤال</span></div>
+          <div><strong>{{ exam.duration_minutes|fa_digits }}</strong><span>دقیقه</span></div>
+          <div><strong>{{ exam.total_points|fa_num }}</strong><span>امتیاز</span></div>
+        </div>
+        <ul class="start-rules">
+          <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clock"></use></svg>به‌محض زدن دکمه‌ی شروع، شمارش معکوس آغاز می‌شود.</li>
+          <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg>هر پاسخ به‌صورت خودکار ذخیره می‌شود؛ نگران رفتن به سؤال بعدی نباشید.</li>
+          <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-flag"></use></svg>می‌توانید سؤالات مشکوک را علامت بزنید و بعداً به آن‌ها برگردید.</li>
+          <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>در پایان، پاسخ‌ها ارسال می‌شوند و کارنامه‌ی شما نمایش داده می‌شود.</li>
+        </ul>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn-ghost" type="button" data-modal-close>فعلاً نه</button>
+        <a class="btn btn-primary" href="{% if user.is_authenticated %}{% url 'attempts:take' exam.slug %}{% else %}{% url 'accounts:login' %}?next={% url 'attempts:take' exam.slug %}{% endif %}">شروع می‌کنم<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="application/ld+json">{{ structured_data|as_json_ld }}</script>
+{% endblock %}

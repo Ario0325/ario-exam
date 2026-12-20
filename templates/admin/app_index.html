@@ -1,0 +1,73 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static ario admin_ui %}
+
+{% block title %}{{ title }} | پنل مدیریت آریو{% endblock %}
+{% block bodyclass %}{{ block.super }} adm-appindex{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">میزکار</a>
+  <span class="adm-crumbs__sep">/</span>
+  <span>{{ title }}</span>
+</div>
+{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<div id="content-main" class="adm-page">
+  <div class="adm-pagehead">
+    <div>
+      <h1>{{ title }}</h1>
+      <p class="adm-pagehead__sub">مدل‌های این بخش را مشاهده، جستجو یا مدیریت کن.</p>
+    </div>
+  </div>
+
+  <div class="adm-apps__grid adm-apps__grid--single">
+    {% for app in app_list %}
+      <article class="adm-app">
+        <header class="adm-app__head">
+          <span class="adm-tile adm-tone-{% admin_app_tone app.app_label %}">
+            <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{% admin_app_icon app.app_label %}"></use></svg>
+          </span>
+          <div class="adm-app__title">
+            <h3>{{ app.name }}</h3>
+            <p>{{ app.models|length|fa_digits }} مدل</p>
+          </div>
+        </header>
+        <ul class="adm-app__models">
+          {% for model in app.models %}
+            <li class="adm-model">
+              <span class="adm-model__icon adm-tone-{% admin_model_tone model.object_name %}">
+                <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{% admin_model_icon model.object_name %}"></use></svg>
+              </span>
+              <span class="adm-model__text">
+                {% if model.admin_url %}
+                  <a href="{{ model.admin_url }}">{{ model.name }}</a>
+                {% else %}
+                  <span>{{ model.name }}</span>
+                {% endif %}
+                <small>{% admin_model_count app.app_label model.object_name as count %}{% if count is None %}—{% else %}{{ count|fa_digits }} مورد{% endif %}</small>
+              </span>
+              <span class="adm-model__actions">
+                {% if model.admin_url %}
+                  <a class="adm-chipbtn" href="{{ model.admin_url }}">مشاهده</a>
+                {% endif %}
+                {% if model.add_url %}
+                  <a class="adm-chipbtn adm-chipbtn--primary" href="{{ model.add_url }}">
+                    <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg>
+                    افزودن
+                  </a>
+                {% endif %}
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+      </article>
+    {% empty %}
+      <div class="adm-empty">
+        <h3>مدلی برای نمایش نیست</h3>
+        <p>در این بخش مدلی ثبت نشده است.</p>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

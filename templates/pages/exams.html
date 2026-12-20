@@ -1,0 +1,135 @@
+{% extends "base_public.html" %}
+{% load static ario %}
+
+{% block extra_js %}<script defer src="{% static 'js/catalog.js' %}"></script>{% endblock %}
+
+{% block public_content %}
+<section class="catalog-hero">
+  <div class="container">
+    <nav class="crumb" aria-label="مسیر صفحه">
+      <a href="{% url 'core:home' %}">خانه</a>
+      <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-chevron-left"></use></svg>
+      <span aria-current="page">آزمون‌ها</span>
+    </nav>
+    <div class="catalog-hero__inner">
+      <span class="eyebrow"><span class="dot"></span>{{ total_count|fa_digits }} آزمون فعال و رایگان</span>
+      <h1>آزمون بعدی‌ات را پیدا کن</h1>
+      <p class="lead">از ریاضی و فیزیک تا برنامه‌نویسی و زبان؛ آزمون‌های ساخته‌شده توسط معلمان را ببین، سطح و مدت آن‌ها را مقایسه کن و همان‌جا شروع کن.</p>
+      <form class="catalog-search" role="search" action="{% url 'exams:list' %}" method="get">
+        {% if selected.subject %}<input type="hidden" name="subject" value="{{ selected.subject }}">{% endif %}
+        {% if selected.level %}<input type="hidden" name="level" value="{{ selected.level }}">{% endif %}
+        {% if selected.saved %}<input type="hidden" name="saved" value="1">{% endif %}
+        <input type="hidden" name="sort" value="{{ selected.sort }}">
+        <div class="input-group input-group--search grow">
+          <span class="input-group__lead"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-search"></use></svg></span>
+          <input class="input" type="search" name="q" value="{{ selected.q }}" placeholder="جست‌وجوی آزمون، موضوع یا معلم…" aria-label="جست‌وجوی آزمون" autocomplete="off" data-search-focus data-exams-search>
+        </div>
+        <button class="btn btn-primary" type="submit">جست‌وجو</button>
+      </form>
+      <div class="search-hint">
+        <span>پیشنهاد:</span>
+        <button class="chip chip--sm" type="button" data-quick-search="پایتون">پایتون</button>
+        <button class="chip chip--sm" type="button" data-quick-search="آمار">آمار</button>
+        <button class="chip chip--sm" type="button" data-quick-search="شبکه">شبکه</button>
+        <span class="search-hint__kbd">برای جست‌وجوی سریع، کلید <kbd>/</kbd> را بزنید</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight catalog-body">
+  <div class="container">
+    <div class="catalog-toolbar">
+      <div class="filter-chips" role="group" aria-label="فیلتر آزمون‌ها">
+        <a class="chip{% if not selected.subject %} is-active{% endif %}" href="?{% query_replace subject='' page=None %}"{% if not selected.subject %} aria-current="true"{% endif %}>همه</a>
+        {% for value, label in subjects %}
+          <a class="chip{% if selected.subject == value %} is-active{% endif %}" href="?{% query_replace subject=value page=None %}"{% if selected.subject == value %} aria-current="true"{% endif %}>
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{% if value == 'math' %}i-hash{% elif value == 'statistics' %}i-bar-chart{% elif value == 'programming' %}i-command{% elif value == 'physics' %}i-zap{% elif value == 'english' %}i-globe{% elif value == 'network' %}i-globe{% else %}i-book{% endif %}"></use></svg>{{ label }}
+          </a>
+        {% endfor %}
+        {% if user.is_authenticated %}
+          <a class="chip{% if selected.saved %} is-active{% endif %}" href="?{% if selected.saved %}{% query_replace saved='' page=None %}{% else %}{% query_replace saved=1 page=None %}{% endif %}"{% if selected.saved %} aria-current="true"{% endif %}>
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bookmark"></use></svg>نشان‌شده‌های من
+          </a>
+        {% endif %}
+      </div>
+      <form class="catalog-tools" action="{% url 'exams:list' %}" method="get">
+        {% if selected.q %}<input type="hidden" name="q" value="{{ selected.q }}">{% endif %}
+        {% if selected.subject %}<input type="hidden" name="subject" value="{{ selected.subject }}">{% endif %}
+        {% if selected.saved %}<input type="hidden" name="saved" value="1">{% endif %}
+        <select class="select select--sm" name="level" aria-label="سطح آزمون" data-auto-submit>
+          <option value="">همه‌ی سطوح</option>
+          {% for value, label in levels %}
+            <option value="{{ value }}"{% if selected.level == value %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <select class="select select--sm" name="sort" aria-label="ترتیب نمایش" data-auto-submit>
+          <option value="newest"{% if selected.sort == 'newest' %} selected{% endif %}>جدیدترین</option>
+          <option value="popular"{% if selected.sort == 'popular' %} selected{% endif %}>محبوب‌ترین</option>
+          <option value="oldest"{% if selected.sort == 'oldest' %} selected{% endif %}>قدیمی‌ترین</option>
+        </select>
+      </form>
+    </div>
+
+    <div class="catalog-meta">
+      <span data-exam-count aria-live="polite">
+        {% if selected.q or selected.subject or selected.level or selected.saved %}
+          {{ total_count|fa_digits }} آزمون پیدا شد
+        {% else %}
+          نمایش {{ page_obj.start_index|default:0|fa_digits }} آزمون از {{ total_count|fa_digits }} آزمون
+        {% endif %}
+      </span>
+      <span class="catalog-meta__note"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg>همه‌ی آزمون‌ها رایگان هستند</span>
+    </div>
+
+    {% if exams %}
+      <div class="exam-grid">
+        {% for exam in exams %}
+          <article class="exam-card" data-exam>
+            <div class="exam-cover {{ exam.cover_class }}">
+              <span class="exam-cover__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{{ exam.cover_icon }}"></use></svg></span>
+              {% if user.is_authenticated %}
+                <button class="bookmark-btn{% if exam.pk in bookmarked_ids %} is-active{% endif %}" type="button" data-bookmark-url="{% url 'exams:bookmark' exam.slug %}" aria-pressed="{% if exam.pk in bookmarked_ids %}true{% else %}false{% endif %}" aria-label="نشان‌کردن آزمون {{ exam.title }}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bookmark"></use></svg></button>
+              {% else %}
+                <a class="bookmark-btn" href="{% url 'accounts:login' %}?next={{ exam.get_absolute_url|urlencode }}" aria-label="برای نشان‌کردن آزمون وارد شوید"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bookmark"></use></svg></a>
+              {% endif %}
+              <span class="cover-badge"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-timer"></use></svg>{{ exam.duration_minutes|fa_digits }} دقیقه</span>
+            </div>
+            <div class="exam-card__body">
+              <div class="exam-card__tags"><span class="badge badge--brand">{{ exam.get_subject_display }}</span><span class="badge badge--neutral">{{ exam.get_level_display }}</span></div>
+              <h2 class="exam-card__title"><a href="{{ exam.get_absolute_url }}">{{ exam.title }}</a></h2>
+              <div class="exam-teacher"><span class="avatar avatar--sm {{ exam.teacher.avatar_class }}">{% if exam.teacher.avatar %}<img src="{{ exam.teacher.avatar.url }}" alt="{{ exam.teacher.full_name }}" width="32" height="32" loading="lazy" decoding="async">{% else %}{{ exam.teacher.initials }}{% endif %}</span>{{ exam.teacher.full_name }}</div>
+              <div class="exam-card__meta">
+                <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-list-checks"></use></svg>{{ exam.question_count|fa_digits }} سؤال</span>
+                <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg>{{ exam.participant_count|fa_num }}</span>
+                <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-target"></use></svg>{{ exam.total_points|fa_num }} امتیاز</span>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+
+      {% if is_paginated %}
+        {% include "partials/pager.html" with page_obj=page_obj label="آزمون‌ها" %}
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <img class="empty-state__art" src="{% static 'img/art/empty-exams.webp' %}" width="800" height="800" alt="" loading="lazy">
+        {% if selected.saved %}
+          <h2 class="empty-state__title">آزمونی در نشان‌شده‌های تو نیست</h2>
+          <p class="empty-state__text">روی دکمه‌ی نشانک هر آزمون بزن تا برای شرکت بعدی اینجا نگه داشته شود.</p>
+          <a class="btn btn-primary" href="{% url 'exams:list' %}">نمایش همه‌ی آزمون‌ها</a>
+        {% else %}
+          <h2 class="empty-state__title">آزمونی با این مشخصات پیدا نشد</h2>
+          <p class="empty-state__text">فیلترها را تغییر دهید یا همه‌ی آزمون‌های فعال را ببینید.</p>
+          <a class="btn btn-primary" href="{% url 'exams:list' %}">نمایش همه‌ی آزمون‌ها</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block body_end %}
+  <script type="application/ld+json">{{ structured_data|as_json_ld }}</script>
+{% endblock %}

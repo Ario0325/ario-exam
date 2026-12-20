@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block shell_css %}<link rel="stylesheet" href="{% static 'css/shell.css' %}"><link rel="stylesheet" href="{% static 'css/app.css' %}">{% endblock %}
+{% block shell_js %}<script defer src="{% static 'js/shell.js' %}"></script>{% endblock %}
+
+{% block content %}
+  <div class="app-shell">
+    {% include "partials/sidebar.html" %}
+
+    <div class="app-main">
+      <header class="app-topbar">
+        <button class="icon-btn sidebar-toggle" type="button" data-sidebar-toggle aria-controls="appSidebar" aria-expanded="false" aria-label="باز و بسته کردن منو">
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-menu"></use></svg>
+        </button>
+        <button class="icon-btn rail-toggle" type="button" data-rail-toggle aria-pressed="false" aria-label="جمع کردن نوار کناری">
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-chevrons-up-down"></use></svg>
+        </button>
+        <div class="app-topbar__title">
+          <nav class="crumb" aria-label="مسیر صفحه"><a href="{% url 'core:home' %}">خانه</a><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-chevron-left"></use></svg><span aria-current="page">{% block app_crumb %}داشبورد{% endblock %}</span></nav>
+          <span class="app-topbar__heading">{% block app_heading %}داشبورد{% endblock %}</span>
+        </div>
+        <div class="app-topbar__actions">
+          <button class="cmd-trigger" type="button" data-command-open aria-haspopup="dialog" aria-controls="commandPalette" aria-label="جست‌وجوی سریع فرمان‌ها">
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-search"></use></svg>
+            <span class="cmd-trigger__label">جست‌وجوی سریع…</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="تغییر تم">
+            <svg class="icon icon--sun" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sun"></use></svg>
+            <svg class="icon icon--moon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-moon"></use></svg>
+          </button>
+          <a class="icon-btn bell-btn" href="{% url 'notifications:list' %}" data-notif-bell aria-label="اعلان‌ها{% if unread_notifications %}، {{ unread_notifications }} اعلان خوانده‌نشده{% endif %}">
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bell"></use></svg>
+            {% if unread_notifications %}<span class="bell-dot" data-notif-dot></span>{% endif %}
+          </a>
+          <div class="dropdown">
+            <button class="topbar-user" type="button" data-dropdown-toggle aria-controls="userMenu" aria-expanded="false" aria-haspopup="menu">
+              <span class="sr-only">منوی حساب کاربری</span>
+              <span class="avatar avatar--sm {{ user.avatar_class }}">{% if user.avatar %}<img src="{{ user.avatar.url }}" alt="{{ user.full_name }}">{% else %}{{ user.initials }}{% endif %}</span>
+              <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-chevron-down"></use></svg>
+            </button>
+            <div class="dropdown__panel" id="userMenu" hidden role="menu" aria-label="منوی حساب کاربری">
+              <div class="dropdown__head"><strong>{{ user.full_name }}</strong><span class="text-xs faint">{{ user.role_label }}</span></div>
+              <a class="dropdown__item" href="{% url 'accounts:settings' %}" role="menuitem"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-user"></use></svg>حساب کاربری و تنظیمات</a>
+              {% if user.is_teacher %}
+                <a class="dropdown__item" href="{% url 'exams:manage_list' %}" role="menuitem"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clipboard"></use></svg>مدیریت آزمون‌ها</a>
+              {% else %}
+                <a class="dropdown__item" href="{% url 'attempts:my_results' %}" role="menuitem"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bar-chart"></use></svg>نتایج و کارنامه‌ها</a>
+              {% endif %}
+              <a class="dropdown__item" href="{% url 'notifications:list' %}" role="menuitem"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bell"></use></svg>اعلان‌ها</a>
+              <div class="dropdown__divider"></div>
+              <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button class="dropdown__item dropdown__item--danger" type="submit" role="menuitem"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-logout"></use></svg>خروج از حساب</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="app-content" id="main" tabindex="-1">
+        {% block app_content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <dialog class="cmdk" id="commandPalette" aria-labelledby="commandPaletteTitle"
+          data-url-exams="{% url 'exams:list' %}"
+          data-url-builder="{% url 'exams:builder_new' %}"
+          data-url-results="{% url 'attempts:my_results' %}"
+          data-url-notifications="{% url 'notifications:list' %}"
+          data-url-settings="{% url 'accounts:settings' %}"
+          data-url-home="{% url 'core:home' %}">
+    <div class="cmdk__panel">
+      <h2 class="sr-only" id="commandPaletteTitle">جست‌وجوی فرمان</h2>
+      <div class="cmdk__head">
+        <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-search"></use></svg>
+        <input type="search" id="commandPaletteInput" placeholder="جست‌وجوی صفحه یا فرمان…" aria-label="جست‌وجوی فرمان" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="commandPaletteList" data-cmdk-input>
+        <button class="cmdk__close" type="button" data-cmdk-close aria-label="بستن جست‌وجو"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg></button>
+      </div>
+      <div class="cmdk__body">
+        <div class="cmdk__list" id="commandPaletteList" role="listbox" aria-label="نتایج جست‌وجو" data-cmdk-list></div>
+        <p class="cmdk__empty" data-cmdk-empty hidden>چیزی با این عبارت پیدا نشد.</p>
+      </div>
+      <div class="cmdk__foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> حرکت</span>
+        <span><kbd>Enter</kbd> انتخاب</span>
+        <span><kbd>Esc</kbd> بستن</span>
+      </div>
+    </div>
+  </dialog>
+{% endblock %}

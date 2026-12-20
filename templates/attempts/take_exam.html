@@ -1,0 +1,384 @@
+{% extends "base_runner.html" %}
+{% load static ario %}
+
+{% block title %}{{ exam.title }} | آریو{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+
+{% block content %}
+  <header class="runner-topbar">
+    <div class="runner-topbar__start">
+      <button class="icon-btn runner-palette-toggle" type="button" data-palette-toggle aria-controls="runnerAside" aria-expanded="false" aria-label="نمایش برگه‌ی پاسخ‌ها"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-grid"></use></svg></button>
+      <a class="brand brand--sm" href="{% url 'core:home' %}" aria-label="آریو، صفحه اصلی">
+        <img class="brand__mark" src="{% static 'img/logo-mark.svg' %}" width="33" height="33" alt="">
+        <span class="brand__text">آریو</span>
+      </a>
+      <div class="runner-heading">
+        <span class="runner-heading__exam">{{ exam.title }}</span>
+        <span class="runner-heading__sub">{{ exam.teacher.full_name|default:exam.teacher.email }} · {{ questions|length|fa_digits }} سؤال · {{ exam.total_points|fa_num }} امتیاز</span>
+      </div>
+    </div>
+
+    <div class="runner-topbar__center">
+      <div class="runner-timer" data-timer role="timer" aria-label="زمان باقی‌مانده‌ی آزمون">
+        <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-timer"></use></svg>
+        <div>
+          <span class="runner-timer__value" data-timer-value>{{ exam.duration_minutes|fa_digits }}:۰۰</span>
+          <span class="runner-timer__label" data-timer-label>زمان باقی‌مانده</span>
+        </div>
+      </div>
+      <span class="runner-save" data-save-state>
+        <svg class="icon" aria-hidden="true"><use data-save-icon href="{% static 'img/icons.svg' %}#i-refresh"></use></svg>
+        <span data-save-label>ذخیره‌ی خودکار</span>
+      </span>
+    </div>
+
+    <div class="runner-topbar__end">
+      <button class="icon-btn" type="button" data-exit aria-label="خروج از آزمون" title="خروج از آزمون"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-logout"></use></svg></button>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="تغییر به تم تاریک" title="تم تاریک">
+        <svg class="icon icon--sun" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sun"></use></svg>
+        <svg class="icon icon--moon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-moon"></use></svg>
+      </button>
+      <button class="btn btn-primary btn--sm" type="button" data-submit-open aria-label="ارسال آزمون">
+        <span>ارسال آزمون</span>
+        <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-send"></use></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="runner-layout">
+    <main class="runner-main" id="main" tabindex="-1" data-runner-main>
+      <h1 class="sr-only">{{ exam.title }}</h1>
+      <div class="runner-main__inner">
+        <p class="runner-offline" data-offline-banner role="status" hidden>
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-triangle"></use></svg>
+          <span>اتصال اینترنت قطع شده است. پاسخ‌ها در همین مرورگر نگه داشته می‌شوند و با برگشت اتصال ذخیره می‌شوند.</span>
+        </p>
+        <div class="runner-progress">
+          <span class="runner-progress__text"><strong data-answered-count>{{ answered_count|fa_digits }}</strong> از {{ questions|length|fa_digits }} پاسخ داده شد</span>
+          <div class="progress" role="progressbar" aria-label="پیشرفت پاسخ‌دهی" aria-valuemin="0" aria-valuemax="{{ questions|length }}" aria-valuenow="{{ answered_count }}" data-progress-track>
+            <span data-progress-bar style="width:0%"></span>
+          </div>
+          <span class="runner-progress__text"><strong data-progress-percent>۰٪</strong> تکمیل</span>
+        </div>
+        <p class="sr-only" role="status" aria-live="polite" data-runner-status></p>
+
+        <div data-questions>
+          {% for q in questions %}
+          <article class="qcard" data-question data-qid="{{ q.id }}" data-qtype="{{ q.type }}" aria-labelledby="q{{ q.id }}Label" tabindex="-1"{% if not forloop.first %} hidden{% endif %}>
+            <div class="qcard__head">
+              <span class="qcard__num">{{ q.number|fa_digits }}</span>
+              <div class="qcard__heading">
+                <h2 class="qcard__label" id="q{{ q.id }}Label">سؤال {{ q.number|fa_digits }}</h2>
+                {% if q.topic %}<span class="qcard__sub">مبحث: {{ q.topic }}</span>{% endif %}
+              </div>
+              <div class="qcard__tools">
+                <span class="qtype {% if q.type_tone %}{{ q.type_tone }}{% endif %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-{{ q.type_icon }}"></use></svg>{{ q.type_label }}</span>
+                <span class="qpoints"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-award"></use></svg>{{ q.points|fa_num }} امتیاز</span>
+                <button class="flag-btn{% if q.flagged %} is-active{% endif %}" type="button" data-flag aria-pressed="{{ q.flagged|yesno:'true,false' }}" aria-label="علامت‌زدن سؤال {{ q.number|fa_digits }}" title="علامت‌زدن برای مرور"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-flag"></use></svg></button>
+              </div>
+            </div>
+            <div class="qcard__body">
+              {% if q.type != 'fill' %}<p class="qcard__stem">{{ q.stem }}</p>{% endif %}
+
+              {% if q.type == 'single' %}
+              <div class="choice-list" role="radiogroup" aria-labelledby="q{{ q.id }}Label">
+                {% for option in q.options %}
+                <label class="choice">
+                  <input class="choice__input" type="radio" name="q{{ q.id }}" value="{{ option.id }}"{% if q.response == option.id %} checked{% endif %}>
+                  <span class="choice__mark"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg></span>
+                  <span class="choice__key">{{ forloop.counter|fa_digits }}</span>
+                  <span class="choice__text">{{ option.text }}</span>
+                </label>
+                {% endfor %}
+              </div>
+
+              {% elif q.type == 'multi' %}
+              <div class="choice-list" role="group" aria-labelledby="q{{ q.id }}Label">
+                {% for option in q.options %}
+                <label class="choice choice--multi">
+                  <input class="choice__input" type="checkbox" name="q{{ q.id }}" value="{{ option.id }}"{% if q.response and option.id in q.response %} checked{% endif %}>
+                  <span class="choice__mark"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg></span>
+                  <span class="choice__key">{{ forloop.counter|fa_digits }}</span>
+                  <span class="choice__text">{{ option.text }}</span>
+                </label>
+                {% endfor %}
+              </div>
+
+              {% elif q.type == 'truefalse' %}
+              <div class="tf-grid" role="radiogroup" aria-labelledby="q{{ q.id }}Label">
+                <label class="tf-btn tf-btn--true">
+                  <input type="radio" name="q{{ q.id }}" value="true"{% if q.response == 'true' %} checked{% endif %}>
+                  <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg>{{ q.labels.0 }}
+                </label>
+                <label class="tf-btn">
+                  <input type="radio" name="q{{ q.id }}" value="false"{% if q.response == 'false' %} checked{% endif %}>
+                  <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x-circle"></use></svg>{{ q.labels.1 }}
+                </label>
+              </div>
+
+              {% elif q.type == 'fill' %}
+              <p class="fill-text">{{ q.stem }}</p>
+              <div class="answer-block">
+                <div class="row" style="gap:10px;flex-wrap:wrap">
+                  {% for blank in q.blank_fields %}
+                  <label class="blank-label" style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--faint)">
+                    <span>جای خالی {{ blank.number|fa_digits }}</span>
+                    <input class="blank-input" type="text" placeholder="پاسخ" aria-label="پاسخ جای خالی {{ blank.number|fa_digits }} سؤال {{ q.number|fa_digits }}" autocomplete="off" value="{{ blank.value }}" data-fill>
+                  </label>
+                  {% endfor %}
+                </div>
+                <p class="answer-hint"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>پاسخ‌ها به‌صورت خودکار و بدون حساسیت به فاصله بررسی می‌شوند.</p>
+              </div>
+
+              {% elif q.type == 'numeric' %}
+              <div class="answer-block">
+                <div class="numeric-wrap">
+                  <input type="text" inputmode="decimal" placeholder="پاسخ عددی" aria-label="پاسخ عددی سؤال {{ q.number|fa_digits }}" autocomplete="off" value="{{ q.response_text }}" data-numeric>
+                  {% if q.unit %}<span class="unit">{{ q.unit }}</span>{% endif %}
+                </div>
+                <p class="answer-hint"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>پاسخ را فقط به‌صورت عدد وارد کن؛ می‌توانی از ممیز هم استفاده کنی.</p>
+              </div>
+
+              {% elif q.type == 'short' %}
+              <div class="answer-block">
+                <input class="input" type="text" maxlength="{{ q.max_length }}" placeholder="پاسخ کوتاه…" aria-label="پاسخ کوتاه سؤال {{ q.number|fa_digits }}" autocomplete="off" value="{{ q.response_text }}" data-text>
+                <p class="answer-hint"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>حداکثر {{ q.max_length|fa_digits }} نویسه.</p>
+              </div>
+
+              {% elif q.type == 'essay' %}
+              <div class="answer-block">
+                {% if q.guide %}<p class="answer-hint" style="margin-bottom:8px"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>{{ q.guide }}</p>{% endif %}
+                <textarea class="textarea" placeholder="پاسخ تشریحی خود را بنویس…" aria-label="پاسخ تشریحی سؤال {{ q.number|fa_digits }}" data-text>{{ q.response_text }}</textarea>
+                {% if q.min_words %}<p class="answer-hint"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>حداقل {{ q.min_words|fa_digits }} کلمه پیشنهاد می‌شود.</p>{% endif %}
+              </div>
+
+              {% elif q.type == 'matching' %}
+              <div class="match-list">
+                {% for row in q.match_rows %}
+                <div class="match-row">
+                  <span class="match-prompt">{{ row.left.text }}</span>
+                  <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg>
+                  <div class="match-select">
+                    <select class="select" aria-label="پاسخ تطبیق {{ row.left.text }}" data-match data-empty="{% if row.selected %}false{% else %}true{% endif %}">
+                      <option value="">انتخاب گزینه…</option>
+                      {% for option in q.right %}
+                      <option value="{{ option.id }}"{% if row.selected == option.id %} selected{% endif %}>{{ option.text }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+
+              {% elif q.type == 'ordering' %}
+              <div class="order-list" data-order-list aria-label="ترتیب صحیح را بچین">
+                {% for item in q.items %}
+                <div class="order-row" data-order-item data-id="{{ item.id }}" draggable="true">
+                  <span class="order-row__handle" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-grip"></use></svg></span>
+                  <span class="order-row__num" data-order-num>{{ forloop.counter|fa_digits }}</span>
+                  <span class="order-row__text">{{ item.text }}</span>
+                  <div class="order-row__actions">
+                    <button type="button" data-order-up aria-label="انتقال به بالا"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-up"></use></svg></button>
+                    <button type="button" data-order-down aria-label="انتقال به پایین"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-down"></use></svg></button>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+              <p class="answer-hint"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>با دکمه‌های بالا و پایین جابه‌جا کن؛ می‌توانی ردیف‌ها را با موس هم بکشی.</p>
+
+              {% elif q.type == 'upload' %}
+              <div class="answer-block">
+                <label class="upload-box" data-upload-box>
+                  <input type="file" accept="{% for ext in q.exts %}.{{ ext }}{% if not forloop.last %},{% endif %}{% endfor %}" data-file data-question-id="{{ q.id }}" aria-label="بارگذاری فایل پاسخ سؤال {{ q.number|fa_digits }}">
+                  <span class="upload-box__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-upload"></use></svg></span>
+                  <strong>فایل پاسخ را انتخاب کن</strong>
+                  <span>پسوندهای مجاز: {{ q.exts_text }} · حداکثر {{ q.max_size_mb|fa_digits }} مگابایت</span>
+                </label>
+                <div class="upload-files" data-upload-files{% if not q.upload_name %} hidden{% endif %}>
+                  <div class="upload-file">
+                    <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-file"></use></svg>
+                    <div class="upload-file__body">
+                      <div class="upload-file__name" data-upload-name>{{ q.upload_name }}</div>
+                      <div class="upload-file__size" data-upload-note>فایل ثبت‌شده</div>
+                    </div>
+                  </div>
+                </div>
+                <p class="answer-hint"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>این سؤال توسط معلم به‌صورت دستی بررسی می‌شود.</p>
+              </div>
+              {% endif %}
+            </div>
+            <div class="qcard__foot">
+              <div class="qcard__foot-start">
+                <button class="clear-answer" type="button" data-clear><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-refresh"></use></svg>پاک‌کردن پاسخ</button>
+              </div>
+              <div class="qcard__foot-end">
+                <span class="qnav-counter"><strong data-qnum>{{ q.number|fa_digits }}</strong> از {{ questions|length|fa_digits }}</span>
+                <button class="btn btn-secondary btn--sm" type="button" data-prev{% if forloop.first %} disabled{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-right"></use></svg>قبلی</button>
+                <button class="btn btn-primary btn--sm" type="button" data-next><span data-next-label>{% if forloop.last %}پایان{% else %}بعدی{% endif %}</span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></button>
+              </div>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+
+        <div class="runner-kbd-hint" aria-hidden="true">
+          <span><kbd>→</kbd> سؤال قبلی</span>
+          <span><kbd>←</kbd> سؤال بعدی</span>
+          <span><kbd>۱</kbd>–<kbd>۴</kbd> انتخاب گزینه</span>
+          <span><kbd>F</kbd> علامت‌زدن</span>
+        </div>
+      </div>
+    </main>
+
+    <aside class="runner-aside" id="runnerAside" aria-label="برگه‌ی پاسخ‌ها">
+      <div class="palette-card">
+        <div class="palette-card__head">
+          <div>
+            <h2>برگه‌ی پاسخ‌ها</h2>
+            <p>وضعیت هر سؤال را یکجا ببین</p>
+          </div>
+          <div class="palette-progress" style="--p:0" data-palette-progress><span data-palette-percent>۰٪</span></div>
+          <button class="icon-btn palette-close" type="button" data-palette-close aria-label="بستن برگه‌ی پاسخ‌ها"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg></button>
+        </div>
+        <div class="palette-legend">
+          <span><i class="legend-swatch legend-swatch--answered"></i>پاسخ‌داده</span>
+          <span><i class="legend-swatch legend-swatch--flagged"></i>علامت‌دار</span>
+          <span><i class="legend-swatch legend-swatch--current"></i>سؤال فعلی</span>
+        </div>
+        <div class="palette-grid" data-palette aria-label="پرش به سؤال"></div>
+        <div class="palette-card__foot">
+          <span><strong data-palette-answered>{{ answered_count|fa_digits }}</strong> پاسخ‌داده</span>
+          <span><strong data-palette-flagged>۰</strong> علامت‌دار</span>
+        </div>
+        <button class="btn btn-primary palette-finish" type="button" data-submit-open><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-send"></use></svg>پایان و ارسال آزمون</button>
+      </div>
+
+      <div class="aside-soft-card aside-soft-card--teal">
+        <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield-check"></use></svg>
+        <div>
+          <strong>پاسخ‌ها روی سرور ذخیره می‌شوند</strong>
+          <p>اگر صفحه بسته شود، با بازگشت از همان‌جا ادامه می‌دهی؛ پاسخ‌هایت فقط برای خودت و معلم آزمون قابل مشاهده است.</p>
+        </div>
+      </div>
+
+      <div class="aside-soft-card">
+        <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>
+        <div>
+          <strong>قبل از ارسال، پاسخ‌ها را مرور کن</strong>
+          <p>سؤالات علامت‌دار و بی‌پاسخ را در برگه‌ی پاسخ‌ها ببین و بعد ارسال نهایی را تأیید کن.</p>
+        </div>
+      </div>
+
+      {% if integrity_url %}
+        <div class="aside-soft-card aside-soft-card--amber">
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield-check"></use></svg>
+          <div>
+            <strong>این آزمون پایش یکپارچگی دارد</strong>
+            <p>خروج از تب آزمون، کپی و چسباندن متن ثبت می‌شود و در نتایج به معلم نشان داده می‌شود. فقط روی همین آزمون تمرکز کن.</p>
+          </div>
+        </div>
+      {% endif %}
+    </aside>
+  </div>
+
+  <div class="runner-scrim" data-palette-close aria-hidden="true"></div>
+
+  <div class="runner-mobilebar" role="region" aria-label="ناوبری سؤال‌ها">
+    <button class="btn btn-secondary btn--sm" type="button" data-prev><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-right"></use></svg>قبلی</button>
+    <div class="runner-mobilebar__center"><strong data-mobile-counter>۱ / {{ questions|length|fa_digits }}</strong><span>سؤال</span></div>
+    <button class="btn btn-primary btn--sm" type="button" data-next><span data-next-label>بعدی</span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></button>
+  </div>
+
+  <dialog class="modal modal--sm" id="submitModal" aria-labelledby="submitTitle">
+    <div class="modal__card">
+      <div class="modal__head">
+        <div>
+          <h2 class="modal__title" id="submitTitle">مرور نهایی و ارسال</h2>
+          <p class="modal__sub">یک نگاه به وضعیت پاسخ‌هایت بینداز و بعد ارسال کن.</p>
+        </div>
+        <button class="icon-btn modal__close" type="button" data-modal-close aria-label="بستن"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg></button>
+      </div>
+      <div class="modal__body">
+        <div class="submit-summary">
+          <div class="is-green"><strong data-summary-answered>۰</strong><span>پاسخ‌داده</span></div>
+          <div class="is-rose"><strong data-summary-unanswered>{{ questions|length|fa_digits }}</strong><span>بی‌پاسخ</span></div>
+          <div class="is-amber"><strong data-summary-flagged>۰</strong><span>علامت‌دار</span></div>
+        </div>
+        <div class="alert alert--amber submit-warn" data-unanswered-warning hidden>
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-triangle"></use></svg>
+          <div><strong>هنوز چند سؤال بی‌پاسخ داری.</strong> <span data-unanswered-text></span></div>
+        </div>
+        <p class="text-xs muted" style="margin-top:12px;line-height:1.9">پس از ارسال، پاسخ‌ها قابل ویرایش نیستند. اگر می‌خواهی برگردی، دکمه‌ی «بازگشت به آزمون» را بزن.</p>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn-ghost" type="button" data-modal-close>بازگشت به آزمون</button>
+        <button class="btn btn-primary" type="button" data-confirm-submit><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-send"></use></svg>ارسال نهایی</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal--sm" id="exitModal" aria-labelledby="exitTitle">
+    <div class="modal__card">
+      <div class="modal__head">
+        <div>
+          <h2 class="modal__title" id="exitTitle">خروج از آزمون؟</h2>
+          <p class="modal__sub">پاسخ‌هایت روی سرور ذخیره شده‌اند.</p>
+        </div>
+        <button class="icon-btn modal__close" type="button" data-modal-close aria-label="بستن"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg></button>
+      </div>
+      <div class="modal__body">
+        <div class="alert alert--brand">
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>
+          <div><strong>تایمر متوقف نمی‌شود.</strong> اگر بعداً برگردی، از همان زمان ادامه می‌دهی.</div>
+        </div>
+        <p class="text-xs faint" style="margin-top:10px;line-height:1.9">«شروع دوباره» همه‌ی پاسخ‌های این تلاش را پاک می‌کند.</p>
+      </div>
+      <div class="modal__foot" style="justify-content:space-between">
+        <button class="btn btn-danger-soft btn--sm" type="button" data-restart-exam><span data-restart-label>شروع دوباره</span></button>
+        <div class="row" style="gap:8px">
+          <button class="btn btn-ghost" type="button" data-modal-close>ادامه‌ی آزمون</button>
+          <a class="btn btn-primary" href="{% url 'exams:detail' exam.slug %}">خروج و ذخیره</a>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal--sm" id="timeUpModal" aria-labelledby="timeUpTitle">
+    <div class="modal__card">
+      <div class="modal__head">
+        <div>
+          <h2 class="modal__title" id="timeUpTitle">زمان آزمون به پایان رسید</h2>
+          <p class="modal__sub">پاسخ‌های ثبت‌شده به‌صورت خودکار نگه داشته شدند.</p>
+        </div>
+      </div>
+      <div class="modal__body">
+        <div class="timeup-count" aria-hidden="true">۰۰:۰۰</div>
+        <div class="alert alert--amber" style="margin-top:12px">
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-triangle"></use></svg>
+          <div><strong>دیگر امکان تغییر پاسخ‌ها نیست.</strong> پاسخ‌ها به‌صورت خودکار ارسال می‌شوند تا کارنامه‌ات آماده شود.</div>
+        </div>
+      </div>
+      <div class="modal__foot" style="justify-content:space-between">
+        <a class="btn btn-ghost btn--sm" href="{% url 'attempts:result' attempt.pk %}">مشاهده‌ی کارنامه</a>
+        <button class="btn btn-primary" type="button" data-confirm-submit><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bar-chart"></use></svg>ارسال و مشاهده‌ی کارنامه</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="submit-overlay" data-submit-overlay aria-hidden="true">
+    <div class="submit-overlay__card" role="status" aria-live="polite">
+      <div class="submit-spinner" aria-hidden="true"></div>
+      <h2>در حال ارسال پاسخ‌ها…</h2>
+      <p>لطفاً صفحه را نبند؛ چند لحظه بیشتر طول نمی‌کشد.</p>
+    </div>
+  </div>
+
+  <div hidden data-runner-config
+       data-autosave-url="{{ autosave_url }}"
+       data-submit-url="{{ submit_url }}"
+       data-result-url="{{ result_url }}"
+       data-deadline="{{ deadline_iso }}"
+       data-attempt-id="{{ attempt.pk }}"
+       data-integrity-url="{{ integrity_url }}"></div>
+  {{ initial_state|json_script:"attempt-state" }}
+{% endblock %}

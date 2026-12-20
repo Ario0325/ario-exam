@@ -1,0 +1,121 @@
+from django.urls import path
+from django.views.generic import RedirectView
+
+from . import views_public, views_teacher
+
+app_name = "exams"
+
+urlpatterns = [
+    path("exams/", views_public.ExamListView.as_view(), name="list"),
+    path("exams/<str:slug>/", views_public.ExamDetailView.as_view(), name="detail"),
+    path(
+        "exams/<str:slug>/bookmark/",
+        views_public.BookmarkToggleView.as_view(),
+        name="bookmark",
+    ),
+    path(
+        "teacher/",
+        views_teacher.TeacherDashboardView.as_view(),
+        name="teacher_dashboard",
+    ),
+    path(
+        "teacher/exams/",
+        RedirectView.as_view(pattern_name="exams:teacher_dashboard", permanent=False),
+        name="manage_list",
+    ),
+    path(
+        "teacher/exams/new/",
+        views_teacher.BuilderNewView.as_view(),
+        name="builder_new",
+    ),
+    path(
+        "teacher/exams/draft/",
+        views_teacher.DraftSaveView.as_view(),
+        name="draft_save",
+    ),
+    path(
+        "teacher/exams/<str:slug>/edit/",
+        views_teacher.BuilderEditView.as_view(),
+        name="builder_edit",
+    ),
+    path(
+        "teacher/exams/<str:slug>/manage/",
+        views_teacher.ExamManageView.as_view(),
+        name="manage",
+    ),
+    path(
+        "teacher/exams/<str:slug>/results.csv",
+        views_teacher.ExamResultsCSVView.as_view(),
+        name="results_csv",
+    ),
+    path(
+        "teacher/exams/<str:slug>/publish/",
+        views_teacher.PublishExamView.as_view(),
+        name="publish",
+    ),
+    path(
+        "teacher/exams/<str:slug>/archive/",
+        views_teacher.ArchiveExamView.as_view(),
+        name="archive",
+    ),
+    path(
+        "teacher/exams/<str:slug>/duplicate/",
+        views_teacher.DuplicateExamView.as_view(),
+        name="duplicate",
+    ),
+    path(
+        "teacher/exams/<str:slug>/restore/",
+        views_teacher.RestoreExamView.as_view(),
+        name="restore",
+    ),
+    path(
+        "teacher/exams/<str:slug>/delete/",
+        views_teacher.DeleteExamView.as_view(),
+        name="delete",
+    ),
+    path(
+        "teacher/answers/<int:pk>/grade/",
+        views_teacher.ManualGradeView.as_view(),
+        name="manual_grade",
+    ),
+    path(
+        "teacher/exams/<str:slug>/ai-grade/",
+        views_teacher.ExamAIGradeView.as_view(),
+        name="ai_grade",
+    ),
+    path(
+        "teacher/exams/<str:slug>/print/",
+        views_teacher.ExamPrintView.as_view(),
+        name="print",
+    ),
+    path(
+        "teacher/exams/<str:slug>/live/",
+        views_teacher.ExamLiveView.as_view(),
+        name="live",
+    ),
+    path(
+        "teacher/exams/<str:slug>/students/<int:student_id>/grant/",
+        views_teacher.GrantExtraAttemptView.as_view(),
+        name="grant_attempt",
+    ),
+    path(
+        "teacher/attempts/<uuid:pk>/extend/",
+        views_teacher.ExtendAttemptView.as_view(),
+        name="extend_attempt",
+    ),
+    path(
+        "teacher/exams/<str:slug>/classes/assign/",
+        views_teacher.ExamClassAssignView.as_view(),
+        name="class_assign",
+    ),
+    path(
+        "teacher/exams/<str:slug>/classes/<int:classroom_id>/remove/",
+        views_teacher.ExamClassRemoveView.as_view(),
+        name="class_remove",
+    ),
+    path(
+        "exams/<str:slug>/unlock/",
+        views_public.ExamGateView.as_view(),
+        name="gate",
+    ),
+]

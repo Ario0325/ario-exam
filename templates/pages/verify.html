@@ -1,0 +1,56 @@
+{% extends "base_public.html" %}
+{% load static ario %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/print.css' %}">{% endblock %}
+
+{% block public_content %}
+<section class="section verify-section">
+  <div class="container">
+    <div class="verify-card">
+      <span class="eyebrow eyebrow--soft">استعلام گواهی</span>
+      <h1>بررسی اصالت گواهی پایان دوره</h1>
+      <p class="verify-card__lead">کد استعلام ۱۰ نویسه‌ای را که در پایین گواهی چاپ شده وارد کن تا مشخص شود گواهی معتبر است و متعلق به چه کسی است.</p>
+
+      <form class="gate-form verify-form" method="get" action="{% url 'attempts:verify' %}" role="search">
+        <label class="field">
+          <span class="field__label">کد استعلام گواهی</span>
+          <input class="input input--code" type="text" name="code" value="{{ code }}" placeholder="مثلاً K7M2QX9AB3" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" required aria-label="کد استعلام گواهی">
+        </label>
+        <button class="btn btn-primary btn--lg" type="submit">
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-search"></use></svg>
+          بررسی گواهی
+        </button>
+      </form>
+
+      {% if searched %}
+        <div class="verify-result" role="status" aria-live="polite">
+          {% if certificate %}
+            <span class="verify-result__badge verify-result__badge--ok">
+              <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield-check"></use></svg>
+              گواهی معتبر است
+            </span>
+            <div class="verify-list">
+              <div class="verify-list__row"><span>نام دانشجو</span><strong>{{ certificate.student.full_name|default:certificate.student.email }}</strong></div>
+              <div class="verify-list__row"><span>آزمون</span><strong>{{ certificate.exam.title }}</strong></div>
+              <div class="verify-list__row"><span>معلم / طراح آزمون</span><strong>{{ certificate.exam.teacher.full_name|default:certificate.exam.teacher.email }}</strong></div>
+              <div class="verify-list__row"><span>نمره‌ی نهایی</span><strong>{{ certificate.attempt.percentage|fa_num:1 }}٪ از کل امتیاز</strong></div>
+              <div class="verify-list__row"><span>تاریخ صدور گواهی</span><strong>{{ certificate.issued_at|jalali:"%d %B %Y" }}</strong></div>
+              <div class="verify-list__row"><span>کد استعلام</span><strong><span class="cert-code">{{ certificate.code }}</span></strong></div>
+            </div>
+          {% else %}
+            <span class="verify-result__badge verify-result__badge--fail">
+              <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x-circle"></use></svg>
+              گواهی‌ای با این کد پیدا نشد
+            </span>
+            <p class="verify-card__lead">کد را دوباره بررسی کن؛ حروف بزرگ و کوچک فرقی ندارند، اما کد باید دقیقاً همان ۱۰ نویسه‌ی پایین گواهی باشد.</p>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <div class="verify-card__foot">
+        <a class="panel-link" href="{% url 'core:home' %}">بازگشت به صفحه‌ی اصلی<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

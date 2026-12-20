@@ -1,0 +1,18 @@
+{% load i18n admin_urls static %}
+{% block object-tools-items %}
+  <li>
+    {% url opts|admin_urlname:'history' original.pk|admin_urlquote as history_url %}
+    <a href="{% add_preserved_filters history_url %}" class="historylink adm-btn adm-btn--ghost">
+      <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clock"></use></svg>
+      <span>تاریخچه</span>
+    </a>
+  </li>
+  {% if has_absolute_url %}
+    <li>
+      <a href="{{ absolute_url }}" class="viewsitelink adm-btn adm-btn--ghost">
+        <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-external"></use></svg>
+        <span>مشاهده در سایت</span>
+      </a>
+    </li>
+  {% endif %}
+{% endblock %}

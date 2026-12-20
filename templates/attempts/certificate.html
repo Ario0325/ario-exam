@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load static ario %}
+
+{% block title %}گواهی پایان دوره‌ی {{ exam.title }} | آریو{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}doc-body{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/print.css' %}">{% endblock %}
+
+{% block content %}
+<div class="doc-page">
+  <div class="doc-toolbar no-print">
+    <div class="doc-toolbar__group">
+      <a class="btn btn-secondary btn--sm" href="{% url 'attempts:result' attempt.pk %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-right"></use></svg>بازگشت به کارنامه</a>
+      <a class="btn btn-ghost btn--sm" href="{{ verify_url }}" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-external"></use></svg>صفحه‌ی استعلام گواهی</a>
+    </div>
+    <div class="doc-toolbar__group">
+      <button class="btn btn-primary btn--sm" type="button" data-print><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-printer"></use></svg>چاپ یا ذخیره به PDF</button>
+    </div>
+  </div>
+
+  <article class="cert-sheet" aria-label="گواهی پایان دوره‌ی {{ exam.title }}">
+    <div class="cert-inner">
+      <span class="cert-brand"><img src="{% static 'img/logo-mark.svg' %}" alt="">آریو</span>
+      <span class="cert-kicker">گواهی پایان دوره</span>
+      <h1 class="cert-title">گواهی موفقیت در آزمون</h1>
+      <p class="cert-sub">بدین‌وسیله گواهی می‌شود</p>
+      <div class="cert-name">{{ student.full_name|default:student.email }}</div>
+      <p class="cert-line">در آزمون <strong>«{{ exam.title }}»</strong> با موفقیت شرکت کرده و به نمره‌ی قبولی رسیده است.</p>
+      <div class="cert-score">
+        <span>نمره‌ی نهایی</span>
+        <b>{{ score_20|fa_num:1 }} از ۲۰</b>
+        <span>({{ score_percent|fa_digits }}٪)</span>
+      </div>
+      <div class="cert-meta">
+        <div class="cert-meta__block">معلم / طراح آزمون<strong>{{ teacher.full_name|default:teacher.email }}</strong></div>
+        <div class="cert-meta__block">تاریخ صدور<strong>{{ issued_at|jalali:"%d %B %Y" }}</strong></div>
+        <div class="cert-meta__block">کد استعلام<strong><span class="cert-code">{{ certificate.code }}</span></strong></div>
+      </div>
+      <p class="cert-verify">اصالت این گواهی از نشانی <a href="{{ verify_url }}">{{ verify_url }}</a> قابل بررسی است.</p>
+    </div>
+  </article>
+</div>
+{% endblock %}

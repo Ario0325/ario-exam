@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>آریو — برد جهت‌گیری طراحی</title>
+<style>
+  @font-face {
+    font-family: 'Estedad';
+    src: url('../static/fonts/estedad-var.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Markazi';
+    src: url('../static/fonts/markazi-arabic.woff2') format('woff2');
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    --bg: #F5F7FC;
+    --surface: #FFFFFF;
+    --surface-2: #EDF1FA;
+    --ink: #0C1322;
+    --ink-2: #39445B;
+    --muted: #5B6780;
+    --line: #E2E7F1;
+    --line-strong: #C8D2E3;
+    --action: #1F4BFF;
+    --action-hover: #1A3FE2;
+    --action-soft: #EAF0FF;
+    --accent: #FF6B35;
+    --accent-strong: #C2410C;
+    --accent-soft: #FFF1E8;
+    --ok: #0E9F6E;
+    --ok-soft: #E6F7F0;
+    --warn: #D97706;
+    --warn-soft: #FEF3E2;
+    --danger: #DC2626;
+    --danger-soft: #FDECEC;
+    --r-sm: 12px;
+    --r-btn: 14px;
+    --r-card: 24px;
+    --r-panel: 32px;
+    --shadow-sm: 0 1px 2px rgba(12,19,34,.05), 0 2px 8px -2px rgba(12,19,34,.06);
+    --shadow-md: 0 2px 4px rgba(12,19,34,.04), 0 12px 28px -12px rgba(12,19,34,.18);
+    --shadow-glow: 0 18px 50px -18px rgba(31,75,255,.45);
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+    --font: 'Estedad', 'Segoe UI', Tahoma, sans-serif;
+    --font-display: 'Markazi', 'Estedad', serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1200px 500px at 85% -10%, rgba(31,75,255,.08), transparent 60%),
+      radial-gradient(900px 420px at 5% 0%, rgba(255,107,53,.07), transparent 60%),
+      var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.85;
+  }
+  a { color: var(--action); text-decoration: none; }
+  .wrap { width: min(1160px, 100% - 40px); margin-inline: auto; }
+  .skip { position: absolute; inset-inline-start: -999px; }
+  .skip:focus { inset-inline-start: 16px; top: 16px; background: #fff; padding: 8px 14px; border-radius: 10px; z-index: 10; }
+
+  /* ---------- header ---------- */
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding-block: 28px 8px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand__name { font-weight: 800; font-size: 1.25rem; letter-spacing: -.01em; }
+  .brand__sub { color: var(--muted); font-size: .8125rem; margin-inline-start: 4px; }
+  .meta-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+    padding: 6px 14px; font-size: .8125rem; color: var(--ink-2); box-shadow: var(--shadow-sm);
+  }
+  .meta-pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+
+  /* ---------- hero ---------- */
+  .hero { padding-block: 44px 28px; }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 8px;
+    color: var(--action-strong, #1839D6); font-weight: 600; font-size: .875rem;
+    background: var(--action-soft); border-radius: 999px; padding: 5px 14px;
+  }
+  h1 {
+    font-size: clamp(2.25rem, 1.5rem + 3vw, 4rem);
+    line-height: 1.18; font-weight: 800; margin: 18px 0 14px; max-width: 22ch;
+  }
+  h1 em { font-style: normal; color: var(--action); }
+  .lead { font-size: clamp(1rem, .95rem + .3vw, 1.1875rem); line-height: 1.95; color: var(--ink-2); max-width: 68ch; margin: 0; }
+  .hero__chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 999px; font-size: .8125rem; font-weight: 600;
+    background: var(--surface); border: 1px solid var(--line); color: var(--ink-2);
+  }
+  .chip--active { background: var(--action); border-color: var(--action); color: #fff; box-shadow: var(--shadow-glow); }
+  .chip--accent { background: var(--accent-soft); border-color: transparent; color: var(--accent-strong); }
+
+  /* ---------- sections ---------- */
+  section { padding-block: 34px; }
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+  h2 { font-size: clamp(1.35rem, 1.1rem + 1vw, 1.85rem); font-weight: 700; line-height: 1.35; margin: 0; }
+  .sec-head p { margin: 0; color: var(--muted); font-size: .875rem; max-width: 60ch; }
+  .panel {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel);
+    padding: clamp(18px, 3vw, 32px); box-shadow: var(--shadow-sm);
+  }
+
+  /* ---------- palette ---------- */
+  .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .sw { border-radius: 18px; border: 1px solid var(--line); overflow: hidden; background: var(--surface); }
+  .sw__color { height: 74px; display: flex; align-items: flex-end; padding: 8px 10px; font-size: .6875rem; font-weight: 600; }
+  .sw__meta { padding: 8px 12px 10px; }
+  .sw__name { font-size: .8125rem; font-weight: 700; }
+  .sw__hex { font-size: .75rem; color: var(--muted); direction: ltr; text-align: right; font-variant-numeric: tabular-nums; }
+  .sw__use { font-size: .6875rem; color: var(--muted); margin-top: 2px; }
+  .dark-panel { background: #070C18; border-color: rgba(255,255,255,.08); color: #EDF1FB; margin-top: 14px; }
+  .dark-panel .sec-head p, .dark-panel .sw__hex, .dark-panel .sw__use { color: #8794B2; }
+  .dark-panel .sw { background: #0E1527; border-color: rgba(255,255,255,.08); }
+  .dark-panel h3 { margin: 0 0 12px; font-size: .9375rem; font-weight: 600; color: #B4BFD8; }
+
+  /* ---------- type ---------- */
+  .type-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 28px; }
+  @media (max-width: 860px) { .type-grid { grid-template-columns: 1fr; } }
+  .type-sample .display { font-size: clamp(2rem, 1.4rem + 2.4vw, 3.4rem); font-weight: 800; line-height: 1.2; margin: 0 0 10px; }
+  .type-sample .h2s { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); font-weight: 700; line-height: 1.3; margin: 0 0 8px; }
+  .type-sample .body { color: var(--ink-2); margin: 0 0 8px; }
+  .type-sample .small { color: var(--muted); font-size: .875rem; margin: 0; }
+  .quote { font-family: var(--font-display); font-size: clamp(1.4rem, 1.1rem + 1vw, 2rem); line-height: 1.6; color: var(--ink); border-inline-start: 3px solid var(--accent); padding-inline-start: 16px; margin: 18px 0 0; }
+  .scale { display: grid; gap: 8px; }
+  .scale__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 14px; background: var(--surface-2); border-radius: 12px; font-size: .8125rem; }
+  .scale__row b { font-weight: 700; }
+  .scale__row span { color: var(--muted); direction: ltr; font-variant-numeric: tabular-nums; font-size: .75rem; }
+
+  /* ---------- components ---------- */
+  .comp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .comp { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 20px; box-shadow: var(--shadow-sm); }
+  .comp h3 { margin: 0 0 14px; font-size: .875rem; font-weight: 700; color: var(--muted); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 0 20px; border-radius: var(--r-btn); border: 1px solid transparent;
+    font-family: inherit; font-size: .9375rem; font-weight: 700; cursor: pointer;
+    transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out), background-color 180ms var(--ease-out);
+  }
+  .btn:active { transform: scale(.98); }
+  .btn--primary { background: var(--action); color: #fff; box-shadow: var(--shadow-glow); }
+  .btn--primary:hover { background: var(--action-hover); transform: translateY(-1px); }
+  .btn--secondary { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
+  .btn--secondary:hover { border-color: var(--action); color: var(--action); }
+  .btn--ghost { background: transparent; color: var(--action); }
+  .btn--accent { background: var(--accent-soft); color: var(--accent-strong); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  .field { display: grid; gap: 6px; }
+  .field label { font-size: .8125rem; font-weight: 600; color: var(--ink-2); }
+  .field input {
+    min-height: 48px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid var(--line-strong);
+    font-family: inherit; font-size: .9375rem; background: var(--surface); color: var(--ink); outline: none;
+    transition: border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+  }
+  .field input:focus { border-color: var(--action); box-shadow: 0 0 0 3px rgba(31,75,255,.16); }
+  .field small { color: var(--muted); font-size: .75rem; }
+
+  .exam-card { display: grid; gap: 10px; }
+  .exam-card__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 600; }
+  .badge--ok { background: var(--ok-soft); color: #0B7A55; }
+  .badge--warn { background: var(--warn-soft); color: #9A5B05; }
+  .badge--blue { background: var(--action-soft); color: #1839D6; }
+  .exam-card h4 { margin: 0; font-size: 1.0625rem; font-weight: 700; }
+  .exam-card p { margin: 0; color: var(--muted); font-size: .8125rem; }
+  .exam-card__meta { display: flex; gap: 12px; flex-wrap: wrap; font-size: .8125rem; color: var(--ink-2); }
+  .bar { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 72%; border-radius: inherit; background: linear-gradient(90deg, var(--action), #6D86FF); }
+
+  .ring-wrap { display: flex; align-items: center; gap: 16px; }
+  .ring { width: 92px; height: 92px; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 8; stroke-linecap: round; }
+  .ring .track { stroke: var(--surface-2); }
+  .ring .val { stroke: var(--action); stroke-dasharray: 226; stroke-dashoffset: 54; }
+  .ring-num { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+  .ring-lbl { font-size: .75rem; color: var(--muted); }
+
+  .chips-demo { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* ---------- motion ---------- */
+  .motion-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+  .motion-table th, .motion-table td { text-align: right; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .motion-table th { color: var(--muted); font-weight: 600; font-size: .75rem; }
+  .motion-table tr:last-child td { border-bottom: 0; }
+  .motion-table code { direction: ltr; display: inline-block; background: var(--surface-2); border-radius: 8px; padding: 2px 8px; font-size: .75rem; color: var(--ink-2); }
+  .curve { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .curve__item { flex: 1 1 200px; background: var(--surface-2); border-radius: 14px; padding: 12px 14px; font-size: .75rem; color: var(--ink-2); }
+  .curve__item b { display: block; font-size: .8125rem; color: var(--ink); margin-bottom: 2px; }
+  .curve__item code { direction: ltr; display: inline-block; font-size: .6875rem; color: var(--muted); }
+
+  /* ---------- page map ---------- */
+  .pages { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .page-item { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out), border-color 180ms var(--ease-out); }
+  .page-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: rgba(31,75,255,.28); }
+  .page-item b { display: block; font-size: .9375rem; margin-bottom: 3px; }
+  .page-item span { font-size: .8125rem; color: var(--muted); line-height: 1.7; }
+  .page-item em { display: inline-block; font-style: normal; font-size: .6875rem; font-weight: 600; color: var(--action); background: var(--action-soft); border-radius: 999px; padding: 1px 9px; margin-bottom: 6px; }
+
+  /* ---------- art direction ---------- */
+  .art-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 760px) { .art-strip { grid-template-columns: 1fr; } }
+  .art-tile { position: relative; height: 170px; border-radius: 22px; overflow: hidden; border: 1px solid var(--line); }
+  .art-tile__label { position: absolute; inset-inline-start: 12px; bottom: 12px; background: rgba(255,255,255,.86); backdrop-filter: blur(8px); border-radius: 999px; padding: 4px 12px; font-size: .75rem; font-weight: 600; color: #0C1322; }
+  .art-a { background: radial-gradient(120px 120px at 72% 28%, #FFD3B8 0%, transparent 70%), radial-gradient(180px 180px at 28% 72%, #4C6FFF 0%, transparent 72%), linear-gradient(135deg, #EAF0FF, #F7F9FF); }
+  .art-b { background: radial-gradient(110px 110px at 30% 30%, #FF8A5B 0%, transparent 70%), radial-gradient(190px 190px at 75% 75%, #1F4BFF 0%, transparent 70%), linear-gradient(135deg, #F3F6FF, #FFF7EF); }
+  .art-c { background: radial-gradient(140px 140px at 60% 40%, #FFFFFF 0%, transparent 70%), linear-gradient(135deg, #1F4BFF, #4C6FFF 55%, #FF8A5B 130%); }
+  .art-tile::after { content: ""; position: absolute; width: 86px; height: 86px; border-radius: 26px; background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.8); box-shadow: 0 18px 40px -16px rgba(12,19,34,.35); inset-inline-start: 50%; top: 42%; transform: translate(50%, -50%) rotate(-8deg); }
+  .art-c::after { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.35); }
+
+  .principles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
+  .principle { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+  .principle b { display: block; font-size: .9375rem; margin-bottom: 4px; }
+  .principle span { font-size: .8125rem; color: var(--muted); line-height: 1.8; }
+
+  footer { padding: 26px 0 54px; color: var(--muted); font-size: .8125rem; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+  /* entrance */
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .hero > * { animation: rise 700ms var(--ease-enter) both; }
+  .hero > *:nth-child(2) { animation-delay: 70ms; }
+  .hero > *:nth-child(3) { animation-delay: 140ms; }
+  .hero > *:nth-child(4) { animation-delay: 210ms; }
+  @media (prefers-reduced-motion: reduce) {
+    .hero > * { animation: none; }
+    * { transition-duration: .01ms !important; }
+  }
+  :focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">پرش به محتوا</a>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg width="44" height="44" viewBox="0 0 64 64" role="img" aria-label="نشان آریو">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#2E58FF"/>
+            <stop offset="1" stop-color="#1539D8"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" rx="16" fill="url(#lg)"/>
+        <rect x="4.5" y="4.5" width="55" height="55" rx="12" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.25"/>
+        <path d="M16.5 20h23M16.5 30h23M16.5 40h12" fill="none" stroke="#F4F6FA" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M35.5 44.2l5.2 5.3 9.2-13" fill="none" stroke="#FF6B35" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="47.5" cy="17" r="3.2" fill="#FF6B35"/>
+      </svg>
+      <div>
+        <div class="brand__name">آریو <span class="brand__sub">Ario Exam</span></div>
+        <div class="brand__sub">برد جهت‌گیری طراحی — نسخه ۱٫۰</div>
+      </div>
+    </div>
+    <span class="meta-pill"><i></i>طرح پیشنهادی بازطراحی · آذر ۱۴۰۵</span>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <span class="kicker">جهت طراحی: «دقتِ آرام»</span>
+      <h1>آزمون‌سازی ساده، ارزیابی دقیق، <em>کاملاً رایگان</em>.</h1>
+      <p class="lead">کبالت برای اعتماد و تمرکز، کهربایی برای لحظه‌های انسانی، و کاغذِ خنک برای چشم‌هایی که مدت‌ها روی صفحه می‌مانند. آریو مثل یک میز مطالعه‌ی مرتب است: نور کافی، سطح تمیز، و فقط یک خودکار نارنجی که مسیر اقدام را نشان می‌دهد.</p>
+      <div class="hero__chips">
+        <span class="chip chip--active">Modern SaaS نرم</span>
+        <span class="chip">کبالت + کهربایی</span>
+        <span class="chip">روشن و تاریک</span>
+        <span class="chip">Estedad لوکال</span>
+        <span class="chip chip--accent">بدون CDN</span>
+        <span class="chip">RTL و موبایل‌فرست</span>
+      </div>
+    </section>
+
+    <section aria-labelledby="pal-title">
+      <div class="sec-head">
+        <h2 id="pal-title">پالت رنگی</h2>
+        <p>هر رنگ نقش مشخصی دارد؛ کنش‌ها کبالت، برجسته‌سازی کهربایی، و سطح‌ها خنثای خنک.</p>
+      </div>
+      <div class="panel">
+        <div class="swatches">
+          <div class="sw"><div class="sw__color" style="background:#1F4BFF;color:#fff">کنش اصلی</div><div class="sw__meta"><div class="sw__name">کبالت برند</div><div class="sw__hex">#1F4BFF</div><div class="sw__use">دکمه، لینک، حالت فعال</div></div></div>
+          <div class="sw"><div class="sw__color" style="background:#FF6B35;color:#2B1206">اکسنت</div><div class="sw__meta"><div class="sw__name">کهربایی</div><div class="sw__hex">#FF6B35</div><div class="sw__use">نشان، لحظه‌های انسانی</div></div></div>
+          <div class="sw"><div class="sw__color" style="background:#F5F7FC;color:#0C1322;border-bottom:1px solid #E2E7F1">کاغذ</div><div class="sw__meta"><div class="sw__name">پس‌زمینه</div><div class="sw__hex">#F5F7FC</div><div class="sw__use">سطح صفحه</div></div></div>
+          <div class="sw"><div class="sw__color" style="background:#FFFFFF;color:#0C1322;border-bottom:1px solid #E2E7F1">سطح</div><div class="sw__meta"><div class="sw__name">کارت</div><div class="sw__hex">#FFFFFF</div><div class="sw__use">کارت و پنل</div></div></div>
+          <div class="sw"><div class="sw__color" style="background:#0C1322;color:#fff">مرکب</div><div class="sw__meta"><div class="sw__name">متن اصلی</div><div class="sw__hex">#0C1322</div><div class="sw__use">تیتر و متن</div></div></div>
+          <div class="sw"><div class="sw__color" style="background:#5B6780;color:#fff">خاموش</div><div class="sw__meta"><div class="sw__name">متن دوم</div><div class="sw__hex">#5B6780</div><div class="sw__use">توضیح و متا</div></div></div>
+        </div>
+
+        <div class="panel dark-panel">
+          <h3>تم تاریک — سرمه‌ای شب</h3>
+          <div class="swatches">
+            <div class="sw"><div class="sw__color" style="background:#070C18;color:#EDF1FB;border-bottom:1px solid rgba(255,255,255,.08)">پس‌زمینه</div><div class="sw__meta"><div class="sw__name">شب</div><div class="sw__hex">#070C18</div></div></div>
+            <div class="sw"><div class="sw__color" style="background:#0E1527;color:#EDF1FB;border-bottom:1px solid rgba(255,255,255,.08)">سطح</div><div class="sw__meta"><div class="sw__name">کارت</div><div class="sw__hex">#0E1527</div></div></div>
+            <div class="sw"><div class="sw__color" style="background:#3D63FF;color:#fff">کنش</div><div class="sw__meta"><div class="sw__name">کبالت روشن</div><div class="sw__hex">#3D63FF</div></div></div>
+            <div class="sw"><div class="sw__color" style="background:#7C95FF;color:#070C18">متن آبی</div><div class="sw__meta"><div class="sw__name">لینک</div><div class="sw__hex">#7C95FF</div></div></div>
+            <div class="sw"><div class="sw__color" style="background:#FF8A5B;color:#1E0B03">اکسنت</div><div class="sw__meta"><div class="sw__name">کهربایی روشن</div><div class="sw__hex">#FF8A5B</div></div></div>
+            <div class="sw"><div class="sw__color" style="background:#EDF1FB;color:#0C1322">مرکب</div><div class="sw__meta"><div class="sw__name">متن</div><div class="sw__hex">#EDF1FB</div></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="type-title">
+      <div class="sec-head">
+        <h2 id="type-title">تایپوگرافی</h2>
+        <p>Estedad برای همه‌چیز؛ Markazi فقط برای نقل‌قول و اعداد درشت. بدون letter-spacing روی فارسی، حداقل اندازه ۱۳px.</p>
+      </div>
+      <div class="panel type-grid">
+        <div class="type-sample">
+          <p class="display">هر سؤالی که در ذهن دارید، اینجا شکل می‌گیرد.</p>
+          <p class="h2s">از ایده تا کارنامه، کمتر از ده دقیقه</p>
+          <p class="body">ده نوع سؤال، تصحیح خودکار و کارنامه‌ی دقیق — بدون کارت بانکی و بدون درگاه پرداخت. آریو برای معلمان و دانشجویان ساخته شده است.</p>
+          <p class="small">متن کمکی و متادیتا · ۱۳ تا ۱۴ پیکسل · رنگ خاموش</p>
+          <p class="quote">«قبلاً برای هر کوییز نیم‌ساعت وقت صرف می‌کردم؛ حالا در ده دقیقه آزمون می‌سازم.»</p>
+        </div>
+        <div class="scale" aria-label="مقیاس اندازه‌ها">
+          <div class="scale__row"><b>Display</b><span>clamp 36 → 68 · 800 · 1.18</span></div>
+          <div class="scale__row"><b>H1</b><span>clamp 32 → 52 · 800 · 1.22</span></div>
+          <div class="scale__row"><b>H2</b><span>clamp 24 → 36 · 700 · 1.3</span></div>
+          <div class="scale__row"><b>H3</b><span>clamp 18 → 22 · 700 · 1.45</span></div>
+          <div class="scale__row"><b>Lead</b><span>clamp 16 → 19 · 400 · 1.95</span></div>
+          <div class="scale__row"><b>Body</b><span>16 · 400 · 1.85</span></div>
+          <div class="scale__row"><b>Small / Caption</b><span>14 / 13 · 400–500</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="comp-title">
+      <div class="sec-head">
+        <h2 id="comp-title">اجزای پایه</h2>
+        <p>یک جفت دکمه‌ی اصلی، یک خانواده کارت، یک شعاع‌بندی، و حالت‌های واضح برای فوکوس، هاور و فشار.</p>
+      </div>
+      <div class="comp-grid">
+        <div class="comp">
+          <h3>دکمه‌ها</h3>
+          <div class="btn-row">
+            <button class="btn btn--primary" type="button">ساخت اولین آزمون</button>
+            <button class="btn btn--secondary" type="button">دیدن آزمون‌ها</button>
+            <button class="btn btn--ghost" type="button">بیشتر بدانید</button>
+            <button class="btn btn--accent" type="button">ثبت‌نام رایگان</button>
+          </div>
+        </div>
+
+        <div class="comp">
+          <h3>فرم</h3>
+          <div class="field">
+            <label for="demo-email">ایمیل</label>
+            <input id="demo-email" type="email" placeholder="name@example.com" autocomplete="off">
+            <small>لینک ورود به همین ایمیل فرستاده می‌شود.</small>
+          </div>
+        </div>
+
+        <div class="comp">
+          <h3>چیپ‌ها و نشان‌ها</h3>
+          <div class="chips-demo" style="margin-bottom:12px">
+            <span class="chip chip--active">همه</span>
+            <span class="chip">ریاضی</span>
+            <span class="chip">برنامه‌نویسی</span>
+            <span class="chip">زبان</span>
+          </div>
+          <div class="chips-demo">
+            <span class="badge badge--ok">منتشرشده</span>
+            <span class="badge badge--warn">در انتظار تصحیح</span>
+            <span class="badge badge--blue">۱۰ نوع سؤال</span>
+          </div>
+        </div>
+
+        <div class="comp">
+          <h3>کارت آزمون</h3>
+          <div class="exam-card">
+            <div class="exam-card__top">
+              <span class="badge badge--blue">برنامه‌نویسی</span>
+              <span class="badge badge--ok">رایگان</span>
+            </div>
+            <h4>مبانی پایتون — آزمون میان‌ترم</h4>
+            <p>دکتر سارا رضایی</p>
+            <div class="exam-card__meta"><span>۲۰ سؤال</span><span>۳۰ دقیقه</span><span>۴٫۸ از ۵</span></div>
+            <div class="bar" role="progressbar" aria-valuenow="72" aria-valuemin="0" aria-valuemax="100" aria-label="نمونه نوار پیشرفت"><i></i></div>
+          </div>
+        </div>
+
+        <div class="comp">
+          <h3>حلقه‌ی نمره</h3>
+          <div class="ring-wrap">
+            <svg class="ring" viewBox="0 0 92 92" aria-hidden="true">
+              <circle class="track" cx="46" cy="46" r="36"></circle>
+              <circle class="val" cx="46" cy="46" r="36"></circle>
+            </svg>
+            <div>
+              <div class="ring-num">۱۸٫۵ <span style="font-size:.8125rem;font-weight:600;color:#5B6780">از ۲۰</span></div>
+              <div class="ring-lbl">نمره‌ی نهایی کارنامه</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="comp">
+          <h3>سلسله‌مراتب شعاع و سایه</h3>
+          <div style="display:grid;gap:10px">
+            <div style="display:flex;gap:8px;align-items:center"><span style="width:38px;height:38px;border-radius:12px;background:#EAF0FF;border:1px solid #C8D2E3"></span><small>ورودی ۱۲</small><span style="width:38px;height:38px;border-radius:14px;background:#1F4BFF;box-shadow:0 10px 24px -10px rgba(31,75,255,.5)"></span><small>دکمه ۱۴</small><span style="width:38px;height:38px;border-radius:24px;background:#fff;border:1px solid #E2E7F1;box-shadow:0 2px 4px rgba(12,19,34,.04),0 12px 28px -12px rgba(12,19,34,.18)"></span><small>کارت ۲۴</small></div>
+            <div class="chips-demo"><span class="badge badge--blue">موفقیت</span><span class="badge badge--warn">هشدار</span><span class="badge" style="background:#FDECEC;color:#B91C1C">خطر</span><span class="badge" style="background:#E6F7F0;color:#0B7A55">تأیید</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="motion-title">
+      <div class="sec-head">
+        <h2 id="motion-title">حرکت</h2>
+        <p>حرکت کوتاه، هدفمند و روی compositor؛ ورود هیرو یک‌بار، بقیه چیزها پاسخ به کاربر.</p>
+      </div>
+      <div class="panel">
+        <table class="motion-table">
+          <thead><tr><th>موقعیت</th><th>مدت</th><th>منحنی</th><th>ویژگی</th></tr></thead>
+          <tbody>
+            <tr><td>فشار دکمه</td><td>۱۲۰ms</td><td><code>ease-out</code></td><td><code>scale(.98)</code></td></tr>
+            <tr><td>هاور کارت / دکمه</td><td>۱۸۰ms</td><td><code>--ease-out</code></td><td><code>translateY(-2px)</code> + سایه</td></tr>
+            <tr><td>تعویض سؤال آزمون</td><td>۲۲۰ms</td><td><code>--ease-out</code></td><td><code>opacity + translateY(12px)</code></td></tr>
+            <tr><td>دراپ‌داون و تولتیپ</td><td>۲۸۰ms</td><td><code>--ease-out</code></td><td><code>scale(.97→1) + opacity</code></td></tr>
+            <tr><td>مودال و شیت موبایل</td><td>۳۸۰ms</td><td><code>--ease-drawer</code></td><td><code>translateY(100%→0)</code></td></tr>
+            <tr><td>ورود هیرو (یک‌بار)</td><td>۷۰۰ms + استگر ۷۰ms</td><td><code>--ease-enter</code></td><td><code>opacity + translateY(16px)</code></td></tr>
+          </tbody>
+        </table>
+        <div class="curve">
+          <div class="curve__item"><b>خروج نرم</b>ورود، خروج و پاسخ‌های رابط<code>cubic-bezier(0.23, 1, 0.32, 1)</code></div>
+          <div class="curve__item"><b>کشوی موبایل</b>شیت‌ها و منوهای تمام‌صفحه<code>cubic-bezier(0.32, 0.72, 0, 1)</code></div>
+          <div class="curve__item"><b>ورود هیرو</b>فقط یک‌بار در بارگذاری<code>cubic-bezier(0.16, 1, 0.3, 1)</code></div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="art-title">
+      <div class="sec-head">
+        <h2 id="art-title">هنر تصویری</h2>
+        <p>کارگردانی واحد «شیشه، کاغذ، نور»: رندر سه‌بعدی نرم با متریال شیری، نور استودیویی، کبالت + کهربایی + کرم.</p>
+      </div>
+      <div class="art-strip">
+        <div class="art-tile art-a"><span class="art-tile__label">هیرو — صحنه‌ی آزمون شیشه‌ای</span></div>
+        <div class="art-tile art-b"><span class="art-tile__label">نقش‌ها — معلم و دانشجو</span></div>
+        <div class="art-tile art-c"><span class="art-tile__label">CTA — مدار کبالت و کره‌ی کهربایی</span></div>
+      </div>
+      <div class="principles">
+        <div class="principle"><b>محصول زنده، نه ماکت</b><span>در هیرو یک کارت آزمون واقعی با HTML روی صحنه می‌نشیند؛ تصویر فقط عمق و صحنه می‌سازد.</span></div>
+        <div class="principle"><b>بدون متن داخل تصویر</b><span>تصاویر بدون حروف فارسی تولید می‌شوند تا متن مخدوش نشود؛ پیام‌ها در لایه‌ی HTML می‌مانند.</span></div>
+        <div class="principle"><b>یازده تصویر، یک جهان</b><span>هیرو، نقش‌ها، ورود، CTA، سه حالت خالی، خطا، OG و بافت — همه با نور و پالت یکسان.</span></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="map-title">
+      <div class="sec-head">
+        <h2 id="map-title">نقشه‌ی صفحات</h2>
+        <p>۳۴ قالب؛ همه با یک زبان، اما هر صفحه با ریتم متناسب با کار خودش.</p>
+      </div>
+      <div class="pages">
+        <div class="page-item"><em>Persuade</em><b>لندینگ</b><span>هیرو + اعتماد + بنتوی ویژگی‌ها + انواع سؤال تعاملی + ۳ گام + نقش‌ها + آمار + نظرات + پرسش‌ها + CTA</span></div>
+        <div class="page-item"><em>Persuade</em><b>کاتالوگ آزمون‌ها</b><span>جست‌وجوی چسبان، چیپ‌های فیلتر، گرید کارت آزمون، اسکلتون و حالت خالی</span></div>
+        <div class="page-item"><em>Persuade</em><b>جزئیات آزمون</b><span>ستون محتوا + کارت شروع چسبان با مدت، سؤال، نمره و ذخیره</span></div>
+        <div class="page-item"><em>Persuade</em><b>ورود و ثبت‌نام</b><span>پنل هنری + فرم کارتی با خطای درون‌خطی و سنجه‌ی رمز</span></div>
+        <div class="page-item"><em>Operate</em><b>داشبورد دانشجو</b><span>ادامه‌ی آزمون، آمار، کارنامه‌های اخیر، پیشنهادها</span></div>
+        <div class="page-item"><em>Operate</em><b>اجرای آزمون</b><span>تایمر آرام، کارت سؤال با تعویض نرم، نقشه‌ی سؤال‌ها، ذخیره‌ی خودکار، ثبت نهایی</span></div>
+        <div class="page-item"><em>Read</em><b>کارنامه و کارنامه‌ی جزئی</b><span>حلقه‌ی نمره‌ی انیمیشنی، مرور سؤال‌به‌سؤال، خلاصه‌ی وضعیت</span></div>
+        <div class="page-item"><em>Operate</em><b>اعلان‌ها و تنظیمات</b><span>تب‌های خوانده‌نشده، کارت‌های اعلان، پروفایل، رمز، حذف حساب</span></div>
+        <div class="page-item"><em>Operate</em><b>داشبورد معلم</b><span>ساخت آزمون، آمار، تب‌های وضعیت، کارت آزمون با منوی اقدامات</span></div>
+        <div class="page-item"><em>Operate</em><b>سازنده‌ی آزمون</b><span>سه‌ناحیه: فهرست سؤال، ویرایشگر، تنظیمات + چک‌لیست انتشار</span></div>
+        <div class="page-item"><em>Operate</em><b>مدیریت آزمون و بانک سؤال</b><span>شرکت‌کنندگان، تصحیح دستی، نتایج و CSV؛ بانک سؤال با فیلتر</span></div>
+        <div class="page-item"><em>System</em><b>خطاها و پوسته‌ها</b><span>۴۰۳/۴۰۴/۵۰۰ با تصویر آرام؛ هدر، فوتر، سایدبار، ناوبری موبایل</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>آریو — برد جهت‌گیری طراحی · بر پایه‌ی taste-skill، emilkowalski/skills، impeccable، ui-ux-pro-max و anthropics/skills</span>
+    <span>فایل طرح کامل: docs/REDESIGN_PLAN.md</span>
+  </footer>
+</div>
+</body>
+</html>

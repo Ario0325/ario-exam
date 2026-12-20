@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load static ario %}
+
+{% block body_class %}auth-page{% endblock %}
+{% block social_meta %}{% endblock %}
+
+{% block shell_css %}<link rel="stylesheet" href="{% static 'css/shell.css' %}"><link rel="stylesheet" href="{% static 'css/auth.css' %}">{% endblock %}
+{% block shell_js %}<script defer src="{% static 'js/auth.js' %}"></script>{% endblock %}
+
+{% block content %}
+  <main class="auth-shell" id="main" tabindex="-1">
+    <aside class="auth-brand" aria-label="درباره‌ی آریو">
+      <div class="auth-brand__top">
+        <a class="brand" href="{% url 'core:home' %}" aria-label="آریو، صفحه اصلی">
+          <img class="brand__mark" src="{% static 'img/logo-mark.svg' %}" width="38" height="38" alt="">
+          <span class="brand__text">آریو<span class="brand__sub">ساخت و برگزاری آزمون آنلاین</span></span>
+        </a>
+        <span class="auth-brand__pill"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield-check"></use></svg>رایگان برای همیشه</span>
+      </div>
+
+      <div class="auth-brand__content">
+        {% block auth_brand %}{% endblock %}
+      </div>
+
+      <div class="auth-brand__art" aria-hidden="true">
+        <img src="{% static 'img/art/auth-visual.webp' %}" width="900" height="1350" alt="" loading="lazy" decoding="async">
+      </div>
+
+      <div class="auth-brand__foot">
+        {% block auth_brand_foot %}<span>آریو — پلتفرم آزمون آنلاین</span><span>بدون کارت بانکی · بدون تبلیغات</span>{% endblock %}
+      </div>
+    </aside>
+
+    <div class="auth-main">
+      <div class="auth-top">
+        <a class="brand brand--sm auth-top__brand" href="{% url 'core:home' %}">
+          <img class="brand__mark" src="{% static 'img/logo-mark.svg' %}" width="32" height="32" alt="">
+          <span class="brand__text">آریو<span class="brand__sub">پلتفرم آزمون آنلاین</span></span>
+        </a>
+        <div class="auth-top__end">
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="تغییر تم">
+            <svg class="icon icon--sun" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sun"></use></svg>
+            <svg class="icon icon--moon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-moon"></use></svg>
+          </button>
+          <a class="auth-back" href="{% url 'core:home' %}">بازگشت به صفحه اصلی<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+        </div>
+      </div>
+
+      <div class="auth-card">
+        {% block auth_card %}{% endblock %}
+      </div>
+
+      <div class="auth-foot">
+        {% block auth_foot %}{% endblock %}
+      </div>
+    </div>
+  </main>
+{% endblock %}

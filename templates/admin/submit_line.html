@@ -1,0 +1,42 @@
+{% load i18n admin_urls static %}
+<div class="submit-row">
+{% block submit-row %}
+  {% if show_save %}
+    <button type="submit" name="_save" class="default adm-btn adm-btn--primary">
+      <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg>
+      <span>ذخیره</span>
+    </button>
+  {% endif %}
+  {% if show_save_and_continue %}
+    <button type="submit" name="_continue" class="adm-btn adm-btn--soft">
+      <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-edit"></use></svg>
+      <span>{% if can_change %}ذخیره و ادامه‌ی ویرایش{% else %}ذخیره و مشاهده{% endif %}</span>
+    </button>
+  {% endif %}
+  {% if show_save_and_add_another %}
+    <button type="submit" name="_addanother" class="adm-btn adm-btn--soft">
+      <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg>
+      <span>ذخیره و افزودن دیگری</span>
+    </button>
+  {% endif %}
+  {% if show_save_as_new %}
+    <button type="submit" name="_saveasnew" class="adm-btn adm-btn--soft">
+      <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-copy"></use></svg>
+      <span>ذخیره به‌عنوان جدید</span>
+    </button>
+  {% endif %}
+  {% if show_close %}
+    {% url opts|admin_urlname:'changelist' as changelist_url %}
+    <a href="{% add_preserved_filters changelist_url %}" class="closelink adm-btn adm-btn--ghost">
+      <span>بستن</span>
+    </a>
+  {% endif %}
+  {% if show_delete_link and original %}
+    {% url opts|admin_urlname:'delete' original.pk|admin_urlquote as delete_url %}
+    <a href="{% add_preserved_filters delete_url %}" class="deletelink adm-btn adm-btn--danger-ghost">
+      <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trash"></use></svg>
+      <span>حذف</span>
+    </a>
+  {% endif %}
+{% endblock %}
+</div>

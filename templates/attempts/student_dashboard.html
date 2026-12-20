@@ -1,0 +1,300 @@
+{% extends "base_app.html" %}
+{% load static ario l10n %}
+
+{% block title %}داشبورد دانشجو | آریو{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}app-page{% endblock %}
+{% block extra_js %}
+  <script defer src="{% static 'js/charts.js' %}"></script>
+  <script defer src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}
+{% block app_crumb %}پنل دانشجو{% endblock %}
+{% block app_heading %}داشبورد{% endblock %}
+
+{% block app_content %}
+  <div class="greeting">
+    <div>
+      <h1>سلام {{ user.full_name }}، آماده‌ی ادامه‌ای؟</h1>
+      <p><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-calendar"></use></svg><span>{{ today|jalali:"%A، %d %B %Y" }}</span><span class="dot-sep"></span>{{ stats.this_week|fa_digits }} آزمون این هفته و {{ goal.remaining|fa_digits }} هدف کوچک تا کامل‌شدن هفته.</p>
+    </div>
+    <div class="greeting__actions">
+      <a class="btn btn-secondary btn--sm" href="{% url 'attempts:my_results' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bar-chart"></use></svg>کارنامه‌ها</a>
+      <a class="btn btn-primary btn--sm" href="{% url 'exams:list' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg>شرکت در آزمون جدید</a>
+    </div>
+  </div>
+
+  {% if active_attempt %}
+    <div class="alert alert--brand resume-banner" role="status">
+      <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-play-circle"></use></svg>
+      <div class="resume-banner__body">
+        <strong>آزمون «{{ active_attempt.exam.title }}» هنوز باز است.</strong>
+        <span>پاسخ‌های ذخیره‌شده منتظرت هستند؛ پیش از پایان مهلت ادامه بده.</span>
+      </div>
+      <a class="btn btn-primary btn--sm" href="{% url 'attempts:take' active_attempt.exam.slug %}">ادامهٔ آزمون<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+    </div>
+  {% endif %}
+
+  {% if next_exam %}
+    <section class="spotlight" aria-labelledby="nextExamTitle">
+      <div class="spotlight__content">
+        <span class="spotlight__eyebrow"><span class="dot"></span>آزمون بعدی تو</span>
+        <h2 id="nextExamTitle">{{ next_exam.title }}</h2>
+        <p>
+          {% if next_exam.starts_at %}{{ next_exam.starts_at|jalali:"%d %B، ساعت %H:%M" }} • {% endif %}
+          {{ next_exam.question_count|fa_digits }} سؤال • {{ next_exam.duration_minutes|fa_digits }} دقیقه — قبل از شروع، قوانین آزمون را یک بار مرور کن.
+        </p>
+        <a class="btn btn-secondary" href="{% url 'exams:detail' next_exam.slug %}">مشاهده و شروع<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+      </div>
+      <div class="spotlight__side">
+        {% if countdown_minutes %}
+          <div class="countdown" data-countdown data-countdown-minutes="{{ countdown_minutes }}" aria-label="زمان باقی‌مانده تا شروع آزمون">
+            <div class="countdown__box"><span class="countdown__num" data-cd-h>۰۰</span><span class="countdown__label">ساعت</span></div>
+            <div class="countdown__box"><span class="countdown__num" data-cd-m>۰۰</span><span class="countdown__label">دقیقه</span></div>
+            <div class="countdown__box"><span class="countdown__num" data-cd-s>۰۰</span><span class="countdown__label">ثانیه</span></div>
+          </div>
+          <span class="countdown__caption" data-cd-caption><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clock"></use></svg>تا شروع آزمون زمان‌بندی‌شده</span>
+        {% else %}
+          <span class="badge badge--green"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg>اکنون باز است</span>
+          <span class="countdown__caption"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clock"></use></svg>{{ next_exam.duration_minutes|fa_digits }} دقیقه فرصت پاسخ‌دهی</span>
+        {% endif %}
+      </div>
+    </section>
+  {% endif %}
+
+  <div class="stat-grid" style="margin-top:14px">
+    <article class="stat-card">
+      <div class="stat-card__top"><span class="stat-card__label">آزمون‌های شرکت‌کرده</span><span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-list-checks"></use></svg></span></div>
+      <div class="stat-card__value"><span data-count="{{ stats.attempts|unlocalize }}">{{ stats.attempts|fa_digits }}</span><span class="unit">آزمون</span></div>
+      <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trending-up"></use></svg>{{ stats.this_month|fa_digits }} آزمون این ماه</span><span>{{ stats.this_week|fa_digits }} این هفته</span></div>
+    </article>
+    <article class="stat-card">
+      <div class="stat-card__top"><span class="stat-card__label">میانگین نمره</span><span class="stat-icon stat-icon--teal"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-target"></use></svg></span></div>
+      <div class="stat-card__value"><span data-count="{{ stats.average20|unlocalize }}" data-decimals="1">{{ stats.average20|fa_num:1 }}</span><span class="unit">از ۲۰</span></div>
+      <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trending-up"></use></svg>{{ stats.average|fa_num:1 }}٪ میانگین درصدی</span><span>از {{ stats.attempts|fa_digits }} کارنامه</span></div>
+    </article>
+    <article class="stat-card">
+      <div class="stat-card__top"><span class="stat-card__label">بهترین نتیجه</span><span class="stat-icon stat-icon--violet"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-award"></use></svg></span></div>
+      <div class="stat-card__value"><span data-count="{{ stats.best|unlocalize }}" data-decimals="1">{{ stats.best|fa_num:1 }}</span><span class="unit">٪</span></div>
+      <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trending-up"></use></svg>{{ stats.passed|fa_digits }} کارنامه‌ی قبول</span><span>نسبت به نمره‌ی قبولی هر آزمون</span></div>
+    </article>
+    <article class="stat-card">
+      <div class="stat-card__top"><span class="stat-card__label">زمان تمرین این هفته</span><span class="stat-icon stat-icon--amber"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clock"></use></svg></span></div>
+      <div class="stat-card__value"><span data-count="{{ stats.practice_hours|unlocalize }}" data-decimals="1">{{ stats.practice_hours|fa_num:1 }}</span><span class="unit">ساعت</span></div>
+      <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trending-up"></use></svg>{{ stats.this_week|fa_digits }} آزمون</span><span>۷ روز اخیر</span></div>
+    </article>
+  </div>
+
+  <div class="dashboard-grid">
+    <section class="panel chart-panel span-8" aria-labelledby="trendTitle">
+      <div class="panel__head">
+        <div>
+          <h2 class="panel__title" id="trendTitle">روند نمرات</h2>
+          <p class="panel__sub">درصد نمره‌ی تو در آزمون‌های اخیر</p>
+        </div>
+        <div class="tabs" role="group" aria-label="بازه‌ی زمانی نمودار">
+          <button class="tab is-active" type="button" data-chart-range="week" aria-pressed="true">هفته</button>
+          <button class="tab" type="button" data-chart-range="month" aria-pressed="false">ماه</button>
+          <button class="tab" type="button" data-chart-range="term" aria-pressed="false">ترم</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        {% if chart.week.values %}
+          <div class="chart"
+               data-line-chart
+               data-primary-label="نمره‌ی تو"
+               data-labels="{{ chart.week.labels|join:',' }}"
+               data-values="{{ chart.week.values|join:',' }}"
+               data-week-labels="{{ chart.week.labels|join:',' }}"
+               data-week-values="{{ chart.week.values|join:',' }}"
+               data-month-labels="{{ chart.month.labels|join:',' }}"
+               data-month-values="{{ chart.month.values|join:',' }}"
+               data-term-labels="{{ chart.term.labels|join:',' }}"
+               data-term-values="{{ chart.term.values|join:',' }}"></div>
+        {% else %}
+          <div class="empty-state" style="padding:32px 12px">
+            <span class="empty-state__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bar-chart"></use></svg></span>
+            <h3>هنوز نموداری نیست</h3>
+            <p>بعد از اولین کارنامه، روند نمرات اینجا رسم می‌شود.</p>
+            <a class="btn btn-primary btn--sm" href="{% url 'exams:list' %}">شروع یک آزمون</a>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="panel goal-panel span-4" aria-labelledby="goalTitle">
+      <div class="panel__head">
+        <div><h2 class="panel__title" id="goalTitle">هدف هفتگی</h2><p class="panel__sub">{{ goal.target|fa_digits }} آزمون تا پایان هفته</p></div>
+        {% if goal.remaining %}<span class="badge badge--green">در مسیر</span>{% else %}<span class="badge badge--brand">کامل شد</span>{% endif %}
+      </div>
+      <div class="goal-body">
+        <div class="goal-ring" data-ring="{{ goal.percent|unlocalize }}">
+          <svg width="128" height="128" viewBox="0 0 128 128" aria-hidden="true">
+            <circle cx="64" cy="64" r="54" fill="none" stroke="var(--surface-3)" stroke-width="10"></circle>
+            <circle data-ring-progress cx="64" cy="64" r="54" fill="none" stroke="var(--primary)" stroke-width="10" stroke-linecap="round"></circle>
+          </svg>
+          <div class="goal-ring__center"><div><div class="goal-ring__value">{{ goal.done|fa_digits }} از {{ goal.target|fa_digits }}</div><div class="goal-ring__label">آزمون</div></div></div>
+        </div>
+        <div class="goal-meta">
+          {% if goal.remaining %}
+            <h3>{% if goal.remaining == 1 %}یک قدم تا هدف{% else %}{{ goal.remaining|fa_digits }} قدم تا هدف{% endif %}</h3>
+            <p>با شرکت در {{ goal.remaining|fa_digits }} آزمون دیگر، هدف این هفته را کامل می‌کنی. یک آزمون از کاتالوگ انتخاب کن.</p>
+          {% else %}
+            <h3>هدف این هفته کامل شد</h3>
+            <p>عالی بود! ادامه بده تا روند پیشرفتت حفظ شود.</p>
+          {% endif %}
+          <span class="goal-mini"><span class="dot"></span>{{ goal.done|fa_digits }} آزمون انجام‌شده</span>
+          <span class="goal-mini"><span class="dot dot--teal"></span>{{ goal.remaining|fa_digits }} آزمون باقی‌مانده</span>
+        </div>
+      </div>
+      <div class="panel__foot"><a class="panel-link" href="{% url 'exams:list' %}">انتخاب آزمون بعدی<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a></div>
+    </section>
+
+    <section class="panel span-7" aria-labelledby="upcomingTitle">
+      <div class="panel__head">
+        <div><h2 class="panel__title" id="upcomingTitle">آزمون‌های پیش رو</h2><p class="panel__sub">زمان‌بندی‌شده توسط معلمان</p></div>
+        <a class="panel-link" href="{% url 'exams:list' %}">همه‌ی آزمون‌ها<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+      </div>
+      <div class="panel__body" style="display:grid;gap:8px">
+        {% for exam in upcoming_exams %}
+          <a class="exam-row" href="{% url 'exams:detail' exam.slug %}">
+            <span class="date-tile{% cycle '' ' date-tile--teal' ' date-tile--amber' %}">
+              {% if exam.starts_at %}<strong>{{ exam.starts_at|jalali:"%d" }}</strong><span>{{ exam.starts_at|jalali:"%B" }}</span>{% elif exam.ends_at %}<strong>{{ exam.ends_at|jalali:"%d" }}</strong><span>{{ exam.ends_at|jalali:"%B" }}</span>{% else %}<strong>—</strong><span>آزاد</span>{% endif %}
+            </span>
+            <span class="exam-row__body">
+              <span class="exam-row__title">{{ exam.title }}</span>
+              <span class="exam-row__meta">
+                <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-timer"></use></svg>{{ exam.duration_minutes|fa_digits }} دقیقه</span>
+                <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-list-checks"></use></svg>{{ exam.question_count|fa_digits }} سؤال</span>
+                <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clock"></use></svg>{% if exam.starts_at %}{{ exam.starts_at|jalali:"%H:%M" }}{% else %}بدون محدودیت{% endif %}</span>
+              </span>
+            </span>
+            <span class="exam-row__action"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></span>
+          </a>
+        {% empty %}
+          <div class="empty-state" style="padding:24px 12px">
+            <span class="empty-state__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-calendar"></use></svg></span>
+            <h3>آزمون زمان‌بندی‌شده‌ای نیست</h3>
+            <p>از کاتالوگ یک آزمون آزاد انتخاب کن و همین حالا شروع کن.</p>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel span-5" aria-labelledby="lastResultsTitle">
+      <div class="panel__head">
+        <div><h2 class="panel__title" id="lastResultsTitle">آخرین نتایج</h2><p class="panel__sub">{{ recent_results|length|fa_digits }} آزمون اخیر تو</p></div>
+        <a class="panel-link" href="{% url 'attempts:my_results' %}">همه<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+      </div>
+      <div class="panel__body">
+        {% for row in recent_results %}
+          <a class="result-line" href="{% url 'attempts:result' row.attempt.pk %}">
+            <span class="exam-row__body">
+              <span class="result-line__title">{{ row.attempt.exam.title }}</span>
+              <span class="result-line__meta">{% if row.attempt.submitted_at %}{{ row.attempt.submitted_at|jalali:"%d %B" }}{% else %}{{ row.attempt.started_at|jalali:"%d %B" }}{% endif %} • {{ row.attempt.exam.question_count|fa_digits }} سؤال{% if row.elapsed %} • {{ row.elapsed|duration }}{% endif %}</span>
+            </span>
+            <span class="score-pill score-pill--{{ row.pill }}">{{ row.percent|fa_num:1 }}٪</span>
+          </a>
+        {% empty %}
+          <div class="empty-state" style="padding:24px 12px">
+            <span class="empty-state__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bar-chart"></use></svg></span>
+            <h3>هنوز نتیجه‌ای نداری</h3>
+            <p>اولین آزمونت را شرکت کن تا کارنامه‌ات اینجا نمایش داده شود.</p>
+          </div>
+        {% endfor %}
+      </div>
+      {% if recent_results %}
+        <div class="panel__foot"><a class="panel-link" href="{% url 'attempts:my_results' %}">دیدن همه‌ی کارنامه‌ها<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a></div>
+      {% endif %}
+    </section>
+
+    <section class="panel span-12" aria-labelledby="classExamsTitle">
+      <div class="panel__head">
+        <div><h2 class="panel__title" id="classExamsTitle">کلاس‌ها و آزمون‌های کلاسی</h2><p class="panel__sub">آزمون‌هایی که معلم برای کلاس تو منتشر کرده است</p></div>
+        <a class="panel-link" href="{% url 'classes:join' %}">کلاس‌های من<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+      </div>
+      <div class="panel__body" style="display:grid;gap:12px">
+        {% for entry in my_classes %}
+          <div class="class-exam-group">
+            <div class="class-exam-group__head">
+              <span class="class-exam-group__title"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg>{{ entry.classroom.name }}{% if entry.classroom.is_archived %} <span class="badge badge--neutral">بایگانی</span>{% endif %}</span>
+              <a class="panel-link" href="{% url 'classes:detail' entry.classroom.pk %}">صفحه‌ی کلاس<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+            </div>
+            {% for exam in entry.exams %}
+              <a class="exam-row" href="{% url 'exams:detail' exam.slug %}">
+                <span class="date-tile{% cycle '' ' date-tile--teal' ' date-tile--amber' %}">
+                  {% if exam.starts_at %}<strong>{{ exam.starts_at|jalali:"%d" }}</strong><span>{{ exam.starts_at|jalali:"%B" }}</span>{% elif exam.ends_at %}<strong>{{ exam.ends_at|jalali:"%d" }}</strong><span>{{ exam.ends_at|jalali:"%B" }}</span>{% else %}<strong>—</strong><span>آزاد</span>{% endif %}
+                </span>
+                <span class="exam-row__body">
+                  <span class="exam-row__title">{{ exam.title }}</span>
+                  <span class="exam-row__meta">
+                    <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-timer"></use></svg>{{ exam.duration_minutes|fa_digits }} دقیقه</span>
+                    <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-list-checks"></use></svg>{{ exam.question_count|fa_digits }} سؤال</span>
+                    <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-lock"></use></svg>مخصوص کلاس</span>
+                  </span>
+                </span>
+                <span class="exam-row__action"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></span>
+              </a>
+            {% empty %}
+              <p class="muted text-xs" style="padding:6px 2px">هنوز آزمونی برای این کلاس منتشر نشده است.</p>
+            {% endfor %}
+          </div>
+        {% empty %}
+          <div class="empty-state" style="padding:24px 12px">
+            <span class="empty-state__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg></span>
+            <h3>هنوز عضو کلاسی نیستی</h3>
+            <p>کد عضویت کلاس را از معلم بگیر و در بخش «کلاس‌های من» وارد کن تا آزمون‌های کلاسی اینجا نمایش داده شوند.</p>
+            <a class="btn btn-secondary btn--sm" href="{% url 'classes:join' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg>عضویت در کلاس</a>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel span-12" aria-labelledby="achievementsTitle">
+      <div class="panel__head">
+        <div><h2 class="panel__title" id="achievementsTitle">نشان‌ها و دستاوردها</h2><p class="panel__sub">با هر آزمون و پیشرفت، نشان تازه‌ای می‌گیری</p></div>
+        <span class="badge badge--amber"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-award"></use></svg>{{ achievements.earned|fa_digits }} از {{ achievements.total|fa_digits }} نشان</span>
+      </div>
+      <div class="panel__body">
+        <div class="badge-grid">
+          {% for badge in achievements.items %}
+            <article class="badge-card badge-card--{{ badge.tone }}{% if badge.earned %} is-earned{% else %} is-locked{% endif %}">
+              <span class="badge-card__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{{ badge.icon }}"></use></svg></span>
+              <div class="badge-card__body">
+                <h3 class="badge-card__title">{{ badge.title }}{% if badge.earned %}<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg>{% endif %}</h3>
+                <p class="badge-card__desc">{{ badge.description }}</p>
+                {% if badge.earned %}
+                  <span class="badge-card__meta">{% if badge.earned_at %}گرفته‌شده در {{ badge.earned_at|jalali:"%d %B %Y" }}{% else %}به‌دست آمده{% endif %}</span>
+                {% else %}
+                  <div class="badge-card__progress">
+                    <div class="progress"><span style="width:{{ badge.progress }}%"></span></div>
+                    <span class="badge-card__meta">{{ badge.current|fa_digits }} از {{ badge.target|fa_digits }}</span>
+                  </div>
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="panel span-12" aria-labelledby="recTitle">
+      <div class="panel__head">
+        <div><h2 class="panel__title" id="recTitle">پیشنهاد برای تو</h2><p class="panel__sub">آزمون‌هایی که هنوز شرکت نکرده‌ای</p></div>
+        <a class="panel-link" href="{% url 'exams:list' %}">کاتالوگ کامل<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+      </div>
+      <div class="panel__body">
+        <div class="rec-grid">
+          {% for exam in recommendations %}
+            <a class="rec-card" href="{% url 'exams:detail' exam.slug %}">
+              <span class="rec-card__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{{ exam.cover_icon }}"></use></svg></span>
+              <span class="rec-card__body"><span class="rec-card__title">{{ exam.title }}</span><span class="rec-card__meta">{{ exam.duration_minutes|fa_digits }} دقیقه • سطح {{ exam.get_level_display }}</span></span>
+              <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg>
+            </a>
+          {% empty %}
+            <p class="muted text-sm">در حال حاضر آزمون پیشنهادی تازه‌ای موجود نیست؛ به‌زودی سر بزن.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+  </div>
+{% endblock %}

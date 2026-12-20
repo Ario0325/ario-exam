@@ -1,0 +1,27 @@
+{% load static ario %}
+{% if page_obj.paginator.num_pages > 1 %}
+  <nav class="pager" aria-label="صفحه‌بندی {{ label|default:'محتوا' }}">
+    {% if page_obj.has_previous %}
+      <a class="btn btn-secondary btn--sm" href="?{% query_replace page=page_obj.previous_page_number %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-chevron-right"></use></svg>قبلی</a>
+    {% else %}
+      <span class="btn btn-secondary btn--sm is-disabled" aria-disabled="true"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-chevron-right"></use></svg>قبلی</span>
+    {% endif %}
+    {% page_window page_obj.number page_obj.paginator.num_pages as pages %}
+    <span class="pager__pages">
+      {% for num in pages %}
+        {% if not num %}
+          <span class="pager__gap" aria-hidden="true">…</span>
+        {% elif num == page_obj.number %}
+          <span class="chip is-active" aria-current="page">{{ num|fa_digits }}</span>
+        {% else %}
+          <a class="chip" href="?{% query_replace page=num %}">{{ num|fa_digits }}</a>
+        {% endif %}
+      {% endfor %}
+    </span>
+    {% if page_obj.has_next %}
+      <a class="btn btn-secondary btn--sm" href="?{% query_replace page=page_obj.next_page_number %}">بعدی<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-chevron-left"></use></svg></a>
+    {% else %}
+      <span class="btn btn-secondary btn--sm is-disabled" aria-disabled="true">بعدی<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-chevron-left"></use></svg></span>
+    {% endif %}
+  </nav>
+{% endif %}

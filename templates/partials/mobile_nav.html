@@ -1,0 +1,37 @@
+{% load static %}
+<div class="nav-scrim" aria-hidden="true"></div>
+<aside class="mobile-nav" id="mobileNav" aria-label="منوی موبایل" aria-hidden="true">
+  <div class="mobile-nav__head">
+    <a class="brand brand--sm" href="{% url 'core:home' %}">
+      <img class="brand__mark" src="{% static 'img/logo-mark.svg' %}" width="34" height="34" alt="">
+      <span class="brand__text">آریو<span class="brand__sub">پلتفرم آزمون آنلاین</span></span>
+    </a>
+    <button class="icon-btn" type="button" data-mobile-nav-close aria-label="بستن منو">
+      <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg>
+    </button>
+  </div>
+  <nav class="mobile-nav__links" aria-label="منوی موبایل">
+    <a class="mobile-nav__link" href="{% url 'core:home' %}" data-mobile-nav-link {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-home"></use></svg>خانه</a>
+    <a class="mobile-nav__link" href="{% url 'exams:list' %}" data-mobile-nav-link {% if request.resolver_match.view_name == 'exams:list' %}aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clipboard"></use></svg>آزمون‌ها</a>
+    <a class="mobile-nav__link" href="{% url 'core:home' %}#features" data-mobile-nav-link><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg>امکانات</a>
+    <a class="mobile-nav__link" href="{% url 'core:home' %}#types" data-mobile-nav-link><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-layers"></use></svg>انواع سؤال</a>
+    <a class="mobile-nav__link" href="{% url 'core:home' %}#how" data-mobile-nav-link><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-list-ordered"></use></svg>چگونه کار می‌کند</a>
+    <a class="mobile-nav__link" href="{% url 'core:home' %}#faq" data-mobile-nav-link><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-help-circle"></use></svg>سؤالات متداول</a>
+  </nav>
+  <div class="mobile-nav__foot">
+    {% if user.is_authenticated %}
+      <a class="btn btn-primary btn--block" href="{% if user.is_teacher %}{% url 'exams:teacher_dashboard' %}{% else %}{% url 'attempts:student_dashboard' %}{% endif %}">پنل من<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+      <a class="btn btn-ghost btn--block" href="{% url 'attempts:my_results' %}">نتایج و کارنامه‌ها</a>
+    {% else %}
+      <a class="btn btn-primary btn--block" href="{% url 'accounts:register' %}">شروع رایگان<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+      <a class="btn btn-ghost btn--block" href="{% url 'accounts:login' %}">ورود به حساب</a>
+    {% endif %}
+    <div class="mobile-nav__theme row-between">
+      <span>حالت نمایش</span>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="تغییر تم">
+        <svg class="icon icon--sun" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sun"></use></svg>
+        <svg class="icon icon--moon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-moon"></use></svg>
+      </button>
+    </div>
+  </div>
+</aside>

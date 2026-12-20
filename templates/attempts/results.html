@@ -1,0 +1,185 @@
+{% extends "base_app.html" %}
+{% load static ario l10n %}
+
+{% block title %}نتایج من | آریو{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}app-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/runner.css' %}">{% endblock %}
+{% block extra_js %}
+  <script defer src="{% static 'js/charts.js' %}"></script>
+{% endblock %}
+{% block app_crumb %}نتایج من{% endblock %}
+{% block app_heading %}نتایج من{% endblock %}
+
+{% block app_content %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-head__title">کارنامه‌های تو</h1>
+      <p class="page-head__sub">همه‌ی نتیجه‌ها، از تازه‌ترین تا قدیمی‌ترین — روی هر کارنامه بزن تا مرور پاسخ‌ها را ببینی.</p>
+    </div>
+    <div class="page-head__actions">
+      <a class="btn btn-primary btn--sm" href="{% url 'exams:list' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg>شرکت در آزمون جدید</a>
+    </div>
+  </div>
+
+  <div class="stat-grid">
+    <article class="stat-card">
+      <div class="stat-card__top"><span class="stat-card__label">میانگین نمره</span><span class="stat-icon stat-icon--teal"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-target"></use></svg></span></div>
+      <div class="stat-card__value"><span data-count="{{ stats.average|unlocalize }}" data-decimals="1">{{ stats.average|fa_num:1 }}</span><span class="unit">از ۲۰</span></div>
+      <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trending-up"></use></svg>بر اساس {{ stats.count|fa_digits }} کارنامه</span><span>میانگین کل</span></div>
+    </article>
+    <article class="stat-card">
+      <div class="stat-card__top"><span class="stat-card__label">بهترین نتیجه</span><span class="stat-icon stat-icon--violet"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-award"></use></svg></span></div>
+      <div class="stat-card__value"><span data-count="{{ stats.best|unlocalize }}" data-decimals="1">{{ stats.best|fa_num:1 }}</span><span class="unit">از ۲۰</span></div>
+      <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trending-up"></use></svg>{% if stats.best_label %}{{ stats.best_label }}{% else %}هنوز کارنامه‌ای نیست{% endif %}</span><span>{% if stats.best_date %}{{ stats.best_date|jalali:"%d %B %Y" }}{% else %}—{% endif %}</span></div>
+    </article>
+    <article class="stat-card">
+      <div class="stat-card__top"><span class="stat-card__label">آزمون‌های این ماه</span><span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clipboard"></use></svg></span></div>
+      <div class="stat-card__value"><span data-count="{{ stats.this_month|unlocalize }}">{{ stats.this_month|fa_digits }}</span><span class="unit">آزمون</span></div>
+      <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trending-up"></use></svg>{{ stats.count|fa_digits }} کارنامه‌ی ثبت‌شده</span><span>{{ today|jalali:"%B %Y" }}</span></div>
+    </article>
+    <article class="stat-card">
+      <div class="stat-card__top"><span class="stat-card__label">نرخ موفقیت</span><span class="stat-icon stat-icon--amber"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg></span></div>
+      <div class="stat-card__value"><span data-count="{{ stats.pass_rate|unlocalize }}">{{ stats.pass_rate|fa_digits }}</span><span class="unit">٪</span></div>
+      <div class="stat-card__foot"><span class="trend"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trending-up"></use></svg>{{ stats.passed|fa_digits }} کارنامه‌ی قبول</span><span>نسبت به نمره‌ی قبولی هر آزمون</span></div>
+    </article>
+  </div>
+
+  <div class="dashboard-grid" style="margin-top:16px">
+    <section class="panel chart-panel span-8" aria-labelledby="subjectChartTitle">
+      <div class="panel__head">
+        <div>
+          <h2 class="panel__title" id="subjectChartTitle">عملکرد به تفکیک درس</h2>
+          <p class="panel__sub">میانگین درصد نمره‌ی تو در همه‌ی نتیجه‌های ثبت‌شده</p>
+        </div>
+        <a class="panel-link" href="{% url 'attempts:my_results' %}#history">دیدن کارنامه‌ها<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart" data-bar-chart data-highlight="{{ chart.highlight }}" data-max="100" data-suffix="٪" data-labels="{{ chart.labels|join:',' }}" data-values="{{ chart.values|join:',' }}" role="img" aria-label="میانگین درصد نمره به تفکیک درس"></div>
+      </div>
+      <div class="chart-legend">
+        <span><i class="legend-dot"></i>میانگین درصد نمره</span>
+        {% if chart.best_subject %}<span><i class="legend-dot legend-dot--teal"></i>بهترین درس: {{ chart.best_subject }}</span>{% endif %}
+      </div>
+    </section>
+
+    <section class="panel span-4" aria-labelledby="quickLookTitle">
+      <div class="panel__head">
+        <div>
+          <h2 class="panel__title" id="quickLookTitle">نگاه سریع</h2>
+          <p class="panel__sub">الگوهای عملکرد در نتیجه‌های اخیر</p>
+        </div>
+      </div>
+      <div class="panel__body">
+        {% if quick.best_subject %}
+          <div class="result-line">
+            <span class="stat-icon stat-icon--teal"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trending-up"></use></svg></span>
+            <div class="result-line__body">
+              <div class="result-line__title">قوی‌ترین درس: {{ quick.best_subject }}</div>
+              <div class="result-line__meta">میانگین {{ quick.best_average|fa_num:1 }}٪ — {{ quick.best_count|fa_digits }} کارنامه</div>
+            </div>
+            <span class="badge badge--green">بهترین</span>
+          </div>
+          {% if quick.weak_subject and quick.weak_subject != quick.best_subject %}
+            <div class="result-line">
+              <span class="stat-icon stat-icon--amber"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-target"></use></svg></span>
+              <div class="result-line__body">
+                <div class="result-line__title">نیازمند تمرین: {{ quick.weak_subject }}</div>
+                <div class="result-line__meta">میانگین {{ quick.weak_average|fa_num:1 }}٪ — {{ quick.weak_count|fa_digits }} کارنامه</div>
+              </div>
+              <span class="badge badge--amber">تمرین</span>
+            </div>
+          {% endif %}
+          {% if quick.avg_duration %}
+            <div class="result-line">
+              <span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clock"></use></svg></span>
+              <div class="result-line__body">
+                <div class="result-line__title">میانگین زمان پاسخ‌دهی</div>
+                <div class="result-line__meta">{{ quick.avg_duration|duration }} در هر آزمون</div>
+              </div>
+              <span class="badge badge--neutral">میانگین</span>
+            </div>
+          {% endif %}
+        {% else %}
+          <div class="empty-state" style="padding:24px 12px">
+            <span class="empty-state__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bar-chart"></use></svg></span>
+            <h3>هنوز داده‌ای برای تحلیل نیست</h3>
+            <p>بعد از اولین آزمون، الگوهای عملکردت اینجا نمایش داده می‌شود.</p>
+          </div>
+        {% endif %}
+        <a class="btn btn-secondary btn--sm btn--block" href="{% url 'exams:list' %}" style="margin-top:14px"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-wand"></use></svg>دیدن آزمون‌های پیشنهادی</a>
+      </div>
+    </section>
+  </div>
+
+  <section id="history" aria-labelledby="historyTitle" style="margin-top:24px">
+    <div class="row-between" style="margin-bottom:12px">
+      <div>
+        <h2 class="panel__title" id="historyTitle">تاریخچه‌ی نتایج</h2>
+        <p class="panel__sub">فیلتر کن یا بین کارنامه‌ها جست‌وجو کن.</p>
+      </div>
+    </div>
+
+    <form class="history-toolbar" method="get" action="{% url 'attempts:my_results' %}">
+      <div class="review-filters" role="group" aria-label="فیلتر نتیجه‌ها بر اساس نمره">
+        <button class="review-filter{% if results_band == 'all' %} is-active{% endif %}" type="submit" name="band" value="all" aria-pressed="{% if results_band == 'all' %}true{% else %}false{% endif %}">همه</button>
+        <button class="review-filter{% if results_band == 'great' %} is-active{% endif %}" type="submit" name="band" value="great" aria-pressed="{% if results_band == 'great' %}true{% else %}false{% endif %}">۱۸ به بالا</button>
+        <button class="review-filter{% if results_band == 'good' %} is-active{% endif %}" type="submit" name="band" value="good" aria-pressed="{% if results_band == 'good' %}true{% else %}false{% endif %}">۱۷ تا ۱۸</button>
+        <button class="review-filter{% if results_band == 'low' %} is-active{% endif %}" type="submit" name="band" value="low" aria-pressed="{% if results_band == 'low' %}true{% else %}false{% endif %}">زیر ۱۷</button>
+      </div>
+      <div class="row" style="gap:10px;flex-wrap:wrap">
+        <span class="text-xs faint" aria-live="polite">{{ results_count|fa_digits }} نتیجه</span>
+        <div class="review-search">
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-search"></use></svg>
+          <label class="sr-only" for="resultsQuery">جست‌وجو در نتایج</label>
+          <input type="search" id="resultsQuery" name="q" value="{{ results_query }}" placeholder="جست‌وجوی آزمون یا درس…" autocomplete="off">
+        </div>
+        <button class="btn btn-secondary btn--sm" type="submit">اعمال</button>
+      </div>
+    </form>
+
+    <div>
+      {% for group in groups %}
+        <section class="history-group" aria-labelledby="group-{{ forloop.counter }}">
+          <h2 class="history-group__head" id="group-{{ forloop.counter }}">{{ group.title }}</h2>
+          <div class="history-list">
+            {% for row in group.rows %}
+              <article class="history-item">
+                <span class="mini-score mini-score--{% if row.percent >= 90 %}great{% elif row.percent >= 70 %}mid{% else %}low{% endif %}" style="--s:{{ row.percent|unlocalize }}"><span>{{ row.score20|fa_num:1 }}</span></span>
+                <div class="history-body">
+                  <div class="history-title"><a href="{% url 'attempts:result' row.attempt.pk %}">{{ row.attempt.exam.title }}</a></div>
+                  <div class="history-meta">
+                    <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-calendar"></use></svg>{% if row.attempt.submitted_at %}{{ row.attempt.submitted_at|jalali:"%d %B %Y" }}{% else %}{{ row.attempt.started_at|jalali:"%d %B %Y" }}{% endif %}</span>
+                    {% if row.elapsed %}<span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clock"></use></svg>{{ row.elapsed|duration }}</span>{% endif %}
+                    <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-award"></use></svg>{{ row.percent|fa_num:1 }}٪ از کل امتیاز</span>
+                  </div>
+                </div>
+                <div class="history-tags"><span class="badge {{ row.badge }}">{{ row.quality }}</span><span class="badge badge--neutral">{{ row.subject }}</span>{% if row.attempt.passed %}<span class="badge badge--green"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg>قبول</span>{% endif %}{% if row.pending %}<span class="badge badge--amber"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clock"></use></svg>در انتظار بازبینی</span>{% endif %}</div>
+                <div class="history-actions">
+                  <a class="icon-btn" href="{% url 'attempts:result' row.attempt.pk %}" aria-label="مشاهده‌ی کارنامه‌ی {{ row.attempt.exam.title }}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bar-chart"></use></svg></a>
+                  <a class="icon-btn" href="{% url 'attempts:report' row.attempt.pk %}" aria-label="نسخه‌ی چاپی کارنامه‌ی {{ row.attempt.exam.title }}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-printer"></use></svg></a>
+                  <button class="icon-btn" type="button" data-copy="{{ request.scheme }}://{{ request.get_host }}{% url 'attempts:result' row.attempt.pk %}" aria-label="کپی لینک کارنامه‌ی {{ row.attempt.exam.title }}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-link"></use></svg></button>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        </section>
+      {% endfor %}
+    </div>
+
+    {% if not results_count %}
+      <div class="empty-state">
+        <span class="empty-state__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-search"></use></svg></span>
+        <h3>نتیجه‌ای پیدا نشد</h3>
+        <p>{% if stats.count %}عبارت جست‌وجو یا فیلتر نمره را تغییر بده تا کارنامه‌های بیشتری ببینی.{% else %}هنوز در هیچ آزمونی شرکت نکرده‌ای؛ از کاتالوگ یک آزمون انتخاب کن و شروع کن.{% endif %}</p>
+        {% if stats.count %}
+          <a class="btn btn-secondary btn--sm" href="{% url 'attempts:my_results' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-refresh"></use></svg>پاک‌کردن فیلترها</a>
+        {% else %}
+          <a class="btn btn-primary btn--sm" href="{% url 'exams:list' %}">دیدن آزمون‌ها</a>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% include "partials/pager.html" with page_obj=page_obj label="کارنامه‌ها" %}
+  </section>
+{% endblock %}

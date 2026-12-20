@@ -1,0 +1,69 @@
+{% extends "base_public.html" %}
+{% load static ario %}
+
+{% block title %}ورود به آزمون {{ exam.title }} | آریو{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+
+{% block public_content %}
+<section class="section gate-section">
+  <div class="container">
+    <div class="gate-card">
+      <span class="gate-card__icon" aria-hidden="true">
+        <svg class="icon icon--lg"><use href="{% static 'img/icons.svg' %}#i-{% if reason == 'code' %}lock{% else %}users{% endif %}"></use></svg>
+      </span>
+      {% if reason == 'code' %}
+        <span class="eyebrow eyebrow--soft">آزمون خصوصی</span>
+        <h1>ورود با کد آزمون</h1>
+        <p class="gate-card__lead">
+          آزمون «{{ exam.title }}» از فهرست عمومی پنهان است و فقط با کد ورود یا لینک مستقیم در دسترس قرار می‌گیرد.
+          کد را از معلم {{ exam.teacher.full_name }} بگیر و اینجا وارد کن.
+        </p>
+        {% if error %}
+          <div class="alert alert--amber" role="alert">
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-triangle"></use></svg>
+            <div>{{ error }}</div>
+          </div>
+        {% endif %}
+        <form class="gate-form" method="post" action="{% url 'exams:gate' exam.slug %}" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next }}">
+          <label class="field">
+            <span class="field__label">کد ورود</span>
+            <input class="input input--code" type="text" name="code" value="{{ entered_code|default:'' }}" placeholder="مثلاً AB12CD" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" required autofocus aria-label="کد ورود آزمون">
+          </label>
+          <button class="btn btn-primary btn--lg btn--block" type="submit">
+            ورود به آزمون
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg>
+          </button>
+        </form>
+        <div class="gate-card__meta">
+          <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-list-checks"></use></svg>{{ exam.question_count|fa_digits }} سؤال</span>
+          <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-timer"></use></svg>{{ exam.duration_minutes|fa_digits }} دقیقه</span>
+          <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-user"></use></svg>{{ exam.teacher.full_name }}</span>
+        </div>
+      {% else %}
+        <span class="eyebrow eyebrow--soft">آزمون کلاسی</span>
+        <h1>این آزمون مخصوص اعضای کلاس است</h1>
+        <p class="gate-card__lead">
+          آزمون «{{ exam.title }}» به یک کلاس اختصاص دارد و فقط دانشجوهای همان کلاس می‌توانند در آن شرکت کنند.
+          اگر در این کلاس هستی، با کد عضویت کلاس وارد شو؛ اگر فکر می‌کنی اشتباهی این صفحه را می‌بینی، از معلم بپرس.
+        </p>
+        <div class="gate-card__actions">
+          {% if user.is_authenticated %}
+            <a class="btn btn-primary btn--lg" href="{% url 'classes:join' %}?next={{ exam.get_absolute_url|urlencode }}">
+              <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg>
+              عضویت در کلاس با کد
+            </a>
+          {% else %}
+            <a class="btn btn-primary btn--lg" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">
+              <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-logout"></use></svg>
+              ورود به حساب و ادامه
+            </a>
+          {% endif %}
+          <a class="btn btn-secondary btn--lg" href="{% url 'exams:list' %}">بازگشت به فهرست آزمون‌ها</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

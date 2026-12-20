@@ -1,0 +1,70 @@
+{% load static ario %}
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="{% url 'core:home' %}" aria-label="آریو">
+          <img class="brand__mark" src="{% static 'img/logo-mark.svg' %}" width="38" height="38" alt="">
+          <span class="brand__text">آریو<span class="brand__sub">پلتفرم آزمون آنلاین</span></span>
+        </a>
+        <p>آریو فضایی ساده و زیبا برای ساختن آزمون و سنجش یادگیری است؛ ساخته‌شده برای معلمانی که وقت‌شان ارزشمند است و دانشجویانی که تجربه‌ی بهتر می‌خواهند.</p>
+        <div class="footer-social">
+          <a class="icon-btn" href="mailto:hello@arioexam.ir" aria-label="ایمیل"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-mail"></use></svg></a>
+          <a class="icon-btn" href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="اینستاگرام آریو"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-instagram"></use></svg></a>
+          <a class="icon-btn" href="https://t.me" target="_blank" rel="noopener noreferrer" aria-label="تلگرام آریو"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-send"></use></svg></a>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <p class="footer-col__title">محصول</p>
+        <ul>
+          <li><a href="{% url 'exams:list' %}">کاتالوگ آزمون‌ها</a></li>
+          <li><a href="{% if user.is_teacher %}{% url 'exams:builder_new' %}{% else %}{% url 'accounts:register' %}{% endif %}">آزمون‌ساز</a></li>
+          <li><a href="{% url 'core:home' %}#types">انواع سؤال</a></li>
+          <li><a href="{% url 'core:home' %}#how">چگونه کار می‌کند</a></li>
+          <li><a href="{% url 'core:home' %}#features">امکانات</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <p class="footer-col__title">حساب کاربری</p>
+        <ul>
+          {% if user.is_authenticated %}
+            <li><a href="{% url 'accounts:settings' %}">تنظیمات حساب</a></li>
+            <li><a href="{% if user.is_teacher %}{% url 'exams:teacher_dashboard' %}{% else %}{% url 'attempts:student_dashboard' %}{% endif %}">پنل من</a></li>
+            <li><a href="{% url 'attempts:my_results' %}">نتایج من</a></li>
+          {% else %}
+            <li><a href="{% url 'accounts:login' %}">ورود</a></li>
+            <li><a href="{% url 'accounts:register' %}">ثبت‌نام</a></li>
+            <li><a href="{% url 'accounts:password_reset' %}">فراموشی رمز عبور</a></li>
+          {% endif %}
+          <li><a href="{% url 'exams:list' %}">آزمون‌های فعال</a></li>
+          <li><a href="{% url 'core:home' %}#faq">سؤالات متداول</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <p class="footer-col__title">راهنما</p>
+        <ul>
+          <li><a href="{% url 'core:home' %}#how">چگونه کار می‌کند</a></li>
+          <li><a href="{% url 'core:home' %}#faq">سؤالات متداول</a></li>
+          <li><a href="{% url 'attempts:verify' %}">استعلام گواهی</a></li>
+          {% if user.is_authenticated %}
+            <li><a href="{% url 'notifications:list' %}">اعلان‌ها</a></li>
+            <li><a href="{% url 'accounts:settings' %}">تنظیمات حساب</a></li>
+          {% endif %}
+          <li><a href="mailto:hello@arioexam.ir">پشتیبانی</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© <span data-year>{{ current_jalali_year|fa_digits }}</span> آریو — همه‌ی حقوق محفوظ است.</span>
+      <div class="row">
+        <span class="footer-note"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield-check"></use></svg>رایگان، بدون تبلیغات</span>
+        <a href="mailto:hello@arioexam.ir">پشتیبانی</a>
+        <a href="{% url 'core:home' %}#features">امکانات</a>
+      </div>
+    </div>
+  </div>
+</footer>

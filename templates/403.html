@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block shell_css %}<link rel="stylesheet" href="{% static 'css/public.css' %}">{% endblock %}
+{% block title %}دسترسی غیرمجاز | آریو{% endblock %}
+{% block description %}شما اجازه‌ی دسترسی به این بخش را ندارید. با حساب مناسب وارد شوید یا به صفحه‌ی اصلی آریو برگردید.{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
+{% block body_class %}error-page{% endblock %}
+
+{% block content %}
+  <header class="container error-header">
+    <a class="brand" href="{% url 'core:home' %}" aria-label="آریو، صفحه اصلی">
+      <img class="brand__mark" src="{% static 'img/logo-mark.svg' %}" width="38" height="38" alt="">
+      <span class="brand__text">آریو<span class="brand__sub">پلتفرم آزمون آنلاین</span></span>
+    </a>
+    <div class="header-actions">
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="تغییر به تم تاریک" title="تم تاریک">
+        <svg class="icon icon--sun" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sun"></use></svg>
+        <svg class="icon icon--moon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-moon"></use></svg>
+      </button>
+      <a class="btn btn-secondary btn--sm" href="{% url 'core:home' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-home"></use></svg>خانه</a>
+    </div>
+  </header>
+
+  <main class="error-main" id="main" tabindex="-1">
+    <div class="container error-wrap">
+      {% include "partials/error_visual.html" with code="۴۰۳" icon_a="i-shield-check" icon_b="i-clipboard" icon_c="i-sparkles" %}
+      <div class="error-copy">
+        <span class="eyebrow">خطای ۴۰۳</span>
+        <h1>اجازه‌ی دسترسی ندارید</h1>
+        <p>این بخش فقط برای نقش دیگری از حساب‌ها باز است. اگر معلم هستید با حساب معلم وارد شوید؛ در غیر این صورت می‌توانید در آزمون‌ها شرکت کنید.</p>
+
+        <div class="error-actions">
+          {% if user.is_authenticated %}
+            <a class="btn btn-primary btn--lg" href="{% if user.is_teacher %}{% url 'exams:teacher_dashboard' %}{% else %}{% url 'attempts:student_dashboard' %}{% endif %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-right"></use></svg>رفتن به پنل من</a>
+          {% else %}
+            <a class="btn btn-primary btn--lg" href="{% url 'accounts:login' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-right"></use></svg>ورود به حساب</a>
+          {% endif %}
+          <a class="btn btn-secondary btn--lg" href="{% url 'exams:list' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clipboard"></use></svg>دیدن آزمون‌ها</a>
+        </div>
+
+        <nav class="error-links" aria-label="پیوندهای پیشنهادی">
+          <a class="error-link" href="{% url 'accounts:register' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg>ساخت حساب معلم</a>
+          <a class="error-link" href="{% url 'attempts:my_results' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-award"></use></svg>کارنامه‌های من</a>
+          <a class="error-link" href="{% url 'core:home' %}#faq"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-help-circle"></use></svg>سؤالات متداول</a>
+        </nav>
+      </div>
+    </div>
+  </main>
+{% endblock %}

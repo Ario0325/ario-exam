@@ -1,0 +1,11 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | پنل مدیریت آریو{% endblock %}
+
+{% block branding %}
+<a class="adm-brand" href="{% url 'admin:index' %}">
+  <span class="adm-brand__mark"><img src="{% static 'img/logo-mark.svg' %}" alt="" width="26" height="26"></span>
+  <span class="adm-brand__text"><strong>آریو</strong><small>پنل مدیریت</small></span>
+</a>
+{% endblock %}

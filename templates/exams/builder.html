@@ -1,0 +1,479 @@
+{% extends "base.html" %}
+{% load static ario %}
+
+{% block title %}{% if exam %}ویرایش {{ exam.title }}{% else %}آزمون‌ساز{% endif %} | آریو{% endblock %}
+{% block description %}آزمون‌ساز آریو: ساخت آزمون با ۱۰ نوع سؤال، تنظیمات کامل، پیش‌نمایش زنده و انتشار با یک لینک.{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/studio.css' %}">{% endblock %}
+{% block extra_js %}
+  <script defer src="{% static 'js/builder.js' %}"></script>
+{% endblock %}
+
+{% block body_class %}builder-page{% endblock %}
+{% block skip_target %}#builderCanvas{% endblock %}
+
+{% block content %}
+
+  <header class="builder-topbar">
+    <div class="builder-topbar__start">
+      <a class="icon-btn" href="{% url 'exams:teacher_dashboard' %}" aria-label="بازگشت به پنل معلم" title="بازگشت به پنل"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-right"></use></svg></a>
+      <a class="brand brand--sm builder-brand" href="{% url 'core:home' %}" aria-label="آریو، صفحه اصلی">
+        <img class="brand__mark" src="{% static 'img/logo-mark.svg' %}" width="33" height="33" alt="">
+        <span class="brand__text">آریو<span class="brand__sub">آزمون‌ساز</span></span>
+      </a>
+      <span class="builder-status{% if exam.status == 'published' %} is-live{% endif %}" data-publish-status><span class="dot" aria-hidden="true"></span><span data-publish-label>{% if exam.status == 'published' %}منتشر شده{% else %}پیش‌نویس{% endif %}</span></span>
+    </div>
+
+    <div class="builder-title-wrap">
+      <input class="builder-title-input" type="text" maxlength="180" value="{{ exam.title|default:'' }}" placeholder="عنوان آزمون را بنویسید…" aria-label="عنوان آزمون" data-exam-title>
+      <span class="builder-title-sub"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield-check"></use></svg>ذخیره‌ی خودکار روشن است؛ نیازی به ذخیره‌ی دستی نیست.</span>
+    </div>
+
+    <div class="builder-topbar__end">
+      <button class="builder-save-reload" type="button" data-reload-latest hidden>
+        <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-refresh"></use></svg>
+        <span>بارگذاری نسخهٔ جدید</span>
+      </button>
+      <span class="builder-save-state" data-save-state>
+        <svg class="icon" aria-hidden="true"><use data-save-icon href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg>
+        <span data-save-label>همه‌چیز ذخیره شد</span>
+      </span>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="تغییر به تم تاریک" title="تم تاریک">
+        <svg class="icon icon--sun" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sun"></use></svg>
+        <svg class="icon icon--moon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-moon"></use></svg>
+      </button>
+      <button class="btn btn-secondary btn--sm" type="button" data-preview-open aria-label="پیش‌نمایش آزمون">
+        <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-eye"></use></svg><span>پیش‌نمایش</span>
+      </button>
+      <a class="btn btn-secondary btn--sm" href="{% url 'ai:studio' %}{% if exam and not exam.has_attempts %}?exam={{ exam.slug }}{% endif %}" aria-label="افزودن سؤال با هوش مصنوعی" title="تولید سؤال با هوش مصنوعی">
+        <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg><span>دستیار AI</span>
+      </a>
+      <button class="btn btn-primary btn--sm" type="button" data-publish-open aria-label="انتشار آزمون">
+        <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-send"></use></svg><span>انتشار آزمون</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="builder-layout">
+    <aside class="builder-col builder-col--list" aria-label="فهرست سؤالات آزمون">
+      <div class="builder-col__head">
+        <div>
+          <h2>سؤالات آزمون</h2>
+          <span data-question-count>۰ سؤال</span>
+        </div>
+        <div class="row" style="gap:6px">
+          <button class="icon-btn" type="button" data-bank-open aria-label="افزودن سؤال از بانک" title="افزودن از بانک سؤال"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-book"></use></svg></button>
+          <button class="icon-btn" type="button" data-add-question aria-label="افزودن سؤال" title="افزودن سؤال"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg></button>
+        </div>
+      </div>
+
+      <div class="builder-qlist" data-question-list aria-label="سؤالات"></div>
+
+      <div class="builder-list-foot">
+        <button class="builder-add" type="button" data-add-question>
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg>افزودن سؤال
+        </button>
+        <div class="builder-total"><span>مجموع امتیاز</span><strong data-total-points>۰</strong></div>
+      </div>
+    </aside>
+
+    <main class="builder-col builder-col--canvas" id="builderCanvas" tabindex="-1">
+      <h1 class="sr-only">ساخت آزمون</h1>
+      <div class="builder-canvas">
+        <div class="builder-toolbar">
+          <span class="builder-toolbar__label">
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-layers"></use></svg>
+            سؤال <strong data-editor-index>۱</strong> از <strong data-editor-count>۱</strong>
+          </span>
+          <span class="builder-toolbar__spacer"></span>
+          <button class="builder-toolbtn" type="button" data-move-up>
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-up"></use></svg>بالا
+          </button>
+          <button class="builder-toolbtn" type="button" data-move-down>
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-down"></use></svg>پایین
+          </button>
+          <button class="builder-toolbtn" type="button" data-duplicate>
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-copy"></use></svg>تکثیر
+          </button>
+          <button class="builder-toolbtn" type="button" data-bank-save title="ذخیره یا به‌روزرسانی این سؤال در بانک شخصی">
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-book"></use></svg><span data-bank-save-label>ذخیره در بانک</span>
+          </button>
+          <button class="builder-toolbtn builder-toolbtn--danger" type="button" data-delete-question>
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trash"></use></svg>حذف
+          </button>
+        </div>
+
+        <section class="builder-card" data-editor aria-label="ویرایشگر سؤال">
+          <div class="builder-card__head">
+            <div>
+              <h2>ویرایش سؤال</h2>
+              <span data-type-label>تک‌گزینه‌ای</span>
+            </div>
+            <span class="badge badge--brand"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-wand"></use></svg>به‌روزرسانی زنده</span>
+          </div>
+
+          <div class="editor-field">
+            <span class="editor-field__label" id="typeGroupLabel">نوع سؤال <small>۱۰ نوع برای هر نوع سنجش</small></span>
+            <div class="type-picker" role="group" aria-labelledby="typeGroupLabel" data-type-picker></div>
+          </div>
+
+          <div class="editor-field">
+            <label class="editor-field__label" for="qStem">متن سؤال <small>فرمول‌های ساده و نمادهای ریاضی مجازند</small></label>
+            <textarea class="textarea" id="qStem" data-stem placeholder="متن سؤال را بنویسید…"></textarea>
+          </div>
+
+          <div class="editor-row">
+            <div class="editor-field">
+              <label class="editor-field__label" for="qTopic">مبحث <small>برای کارنامه‌ی تحلیلی</small></label>
+              <input class="input" id="qTopic" type="text" maxlength="120" placeholder="مثلاً مشتق" data-topic>
+            </div>
+            <div class="editor-field editor-field--points">
+              <label class="editor-field__label" for="qPoints">امتیاز</label>
+              <input class="input" id="qPoints" type="number" min="1" max="100" step="1" inputmode="numeric" value="5" data-points>
+            </div>
+          </div>
+
+          <div data-answer-editor></div>
+
+          <div class="editor-field">
+            <label class="editor-field__label" for="qExplanation">توضیح پاسخ <small>در کارنامه، پس از پایان آزمون نمایش داده می‌شود</small></label>
+            <textarea class="textarea textarea--sm" id="qExplanation" data-explanation placeholder="مثلاً: با قاعده‌ی زنجیره‌ای مشتق را می‌گیریم…"></textarea>
+          </div>
+
+          <div class="editor-hint">
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>
+            <span data-editor-hint>پاسخ درست را مشخص کنید تا تصحیح خودکار فعال شود.</span>
+          </div>
+        </section>
+
+        <div class="builder-bottom">
+          <span class="builder-bottom__hint"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield-check"></use></svg>تغییرات بلافاصله در پیش‌نمایش اعمال می‌شود.</span>
+          <div class="builder-bottom__actions">
+            <button class="btn btn-ghost btn--sm" type="button" data-prev-question>
+              <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-right"></use></svg>سؤال قبلی
+            </button>
+            <button class="btn btn-primary btn--sm" type="button" data-next-question>
+              سؤال بعدی<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="builder-col builder-col--settings" aria-label="تنظیمات آزمون">
+      <div class="builder-side-card">
+        <h2><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-settings"></use></svg>تنظیمات آزمون</h2>
+        <div class="setting-field">
+          <label for="setSubject">درس</label>
+          <select class="select" id="setSubject" data-setting="subject">
+            {% for value, label in subjects %}
+              <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="setting-field">
+          <label for="setLevel">سطح</label>
+          <select class="select" id="setLevel" data-setting="level">
+            {% for value, label in levels %}
+              <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="setting-field">
+          <label for="setDuration">مدت آزمون (دقیقه)</label>
+          <input class="input" id="setDuration" type="number" min="5" max="300" step="5" inputmode="numeric" data-setting="duration">
+        </div>
+        <div class="setting-field">
+          <label for="setAttempts">تعداد دفعات شرکت</label>
+          <select class="select" id="setAttempts" data-setting="attempts">
+            <option value="1">فقط یک بار</option>
+            <option value="2">حداکثر ۲ بار</option>
+            <option value="3">حداکثر ۳ بار</option>
+            <option value="0">نامحدود</option>
+          </select>
+        </div>
+        <div class="setting-field">
+          <label for="setPassScore">نمره قبولی (از ۲۰) <small>پیش‌فرض ۱۰</small></label>
+          <input class="input" id="setPassScore" type="number" min="0" max="20" step="0.5" inputmode="decimal" data-setting="passScore">
+        </div>
+        <div class="setting-field">
+          <label for="setWrongPenalty">جریمه پاسخ غلط (درصد) <small>۰ بدون جریمه · ۳۳ یک‌سوم · ۵۰ نصف · ۱۰۰ کل امتیاز سؤال</small></label>
+          <input class="input" id="setWrongPenalty" type="number" min="0" max="100" step="5" inputmode="numeric" data-setting="wrongPenalty">
+        </div>
+        <div class="setting-row">
+          <div class="setting-row__text">
+            <strong>آزمون خصوصی با کد ورود</strong>
+            <span>از کاتالوگ عمومی پنهان می‌شود؛ دانشجو فقط با کد یا لینک مستقیم وارد می‌شود.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setIsPrivate" aria-label="آزمون خصوصی با کد ورود" data-setting="isPrivate">
+            <span class="switch__track"></span>
+          </label>
+        </div>
+        <div class="setting-field">
+          <label for="setAccessCode">کد ورود آزمون خصوصی <small>خالی بگذاری خودکار ساخته می‌شود</small></label>
+          <input class="input" id="setAccessCode" type="text" maxlength="12" dir="ltr" autocomplete="off" spellcheck="false" placeholder="مثلاً AB12CD" data-setting="accessCode">
+        </div>
+        <div class="setting-field">
+          <label for="setDescription">توضیحات آزمون <small>اختیاری</small></label>
+          <textarea class="textarea textarea--sm" id="setDescription" rows="3" maxlength="2000" placeholder="درباره‌ی آزمون، منابع یا نکات مهم…" data-setting="description"></textarea>
+        </div>
+        <div class="setting-field">
+          <label for="setStartsAt">شروع آزمون <small>اختیاری — قالب ۱۴۰۴/۰۸/۲۰ ۰۹:۳۰</small></label>
+          <input class="input" id="setStartsAt" type="text" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="۱۴۰۴/۰۸/۲۰ ۰۹:۳۰" data-setting="startsAt">
+        </div>
+        <div class="setting-field">
+          <label for="setEndsAt">پایان مهلت شرکت <small>اختیاری</small></label>
+          <input class="input" id="setEndsAt" type="text" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="۱۴۰۴/۰۸/۲۵ ۲۳:۵۹" data-setting="endsAt">
+        </div>
+      </div>
+
+      <div class="builder-side-card">
+        <h2><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sliders"></use></svg>تجربه‌ی شرکت‌کننده</h2>
+        <div class="setting-row">
+          <div class="setting-row__text">
+            <strong>جابه‌جایی سؤالات</strong>
+            <span>ترتیب سؤالات برای هر نفر متفاوت می‌شود.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setShuffle" aria-label="جابه‌جایی سؤالات" data-setting="shuffle">
+            <span class="switch__track"></span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <div class="setting-row__text">
+            <strong>جابه‌جایی گزینه‌ها</strong>
+            <span>ترتیب گزینه‌ها برای هر نفر تصادفی می‌شود.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setShuffleOptions" aria-label="جابه‌جایی گزینه‌ها" data-setting="shuffleOptions">
+            <span class="switch__track"></span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <div class="setting-row__text">
+            <strong>نمایش پاسخ پس از ارسال</strong>
+            <span>پاسخ درست و توضیح سؤال‌ها در کارنامه دیده شود.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setShowAnswers" aria-label="نمایش پاسخ پس از ارسال" data-setting="showAnswers" checked>
+            <span class="switch__track"></span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <div class="setting-row__text">
+            <strong>الزام پاسخ به همه</strong>
+            <span>بدون پاسخ به همه، امکان ارسال وجود ندارد.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setRequireAll" aria-label="الزام پاسخ به همه‌ی سؤال‌ها" data-setting="requireAll">
+            <span class="switch__track"></span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <div class="setting-row__text">
+            <strong>پایش یکپارچگی آزمون</strong>
+            <span>خروج از تب و کپی‌برداری حین آزمون ثبت و به معلم گزارش می‌شود.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setIntegrity" aria-label="پایش یکپارچگی آزمون" data-setting="integrity">
+            <span class="switch__track"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="builder-side-card">
+        <h2><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-link"></use></svg>اشتراک‌گذاری</h2>
+        <div class="builder-share">
+          <span dir="ltr" data-share-url>{% if public_url %}{{ public_url }}{% else %}پس از انتشار فعال می‌شود{% endif %}</span>
+          <button class="icon-btn" type="button" data-copy="{% if public_url %}{{ public_url }}{% endif %}" aria-label="کپی لینک آزمون" title="کپی لینک"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-copy"></use></svg></button>
+        </div>
+        <p class="publish-note" data-share-note-wrap><svg class="icon" aria-hidden="true"><use data-share-icon href="{% static 'img/icons.svg' %}#i-lock"></use></svg><span data-share-note>لینک فقط بعد از انتشار فعال می‌شود.</span></p>
+      </div>
+
+      <div class="builder-side-card">
+        <h2><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-target"></use></svg>خلاصه‌ی آزمون</h2>
+        <div class="setting-row">
+          <div class="setting-row__text"><strong data-summary-questions>۰ سؤال</strong><span>در حال حاضر در آزمون</span></div>
+          <span class="badge badge--neutral" data-summary-types>۰ نوع</span>
+        </div>
+        <div class="setting-row">
+          <div class="setting-row__text"><strong data-summary-points>۰ امتیاز</strong><span>مجموع امتیاز همه‌ی سؤال‌ها</span></div>
+          <span class="badge badge--green"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg>تصحیح خودکار</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  {{ builder_data|json_script:"builder-data" }}
+  <div hidden
+       data-builder-config
+       data-save-url="{{ save_url }}"
+       data-publish-url="{{ publish_url }}"
+       data-public-url="{{ public_url }}"
+       data-exam-id="{{ exam.pk|default:'' }}"
+       data-bank-save-url="{% url 'questions:template_save' %}"
+       data-bank-picker-url="{% url 'questions:picker' %}"
+       data-bank-import-url="{% url 'questions:template_import' %}"
+       data-locked="{% if exam.has_attempts %}1{% else %}0{% endif %}"></div>
+{% endblock %}
+
+{% block body_end %}
+  <dialog class="modal modal--lg" id="bankModal" aria-labelledby="bankModalTitle">
+    <div class="modal__card">
+      <div class="modal__head">
+        <div>
+          <h2 class="modal__title" id="bankModalTitle">افزودن از بانک سؤال</h2>
+          <p class="modal__sub">سؤال‌های ذخیره‌شدهٔ خودتان را انتخاب کنید؛ نسخه‌ای مستقل به این آزمون اضافه می‌شود.</p>
+        </div>
+        <button class="icon-btn modal__close" type="button" data-modal-close aria-label="بستن"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg></button>
+      </div>
+      <div class="modal__body">
+        <div class="bank-picker__filters">
+          <div class="input-group">
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-search"></use></svg>
+            <input class="input" type="search" placeholder="جست‌وجو در متن یا مبحث…" aria-label="جست‌وجو در بانک سؤال" autocomplete="off" data-bank-search>
+          </div>
+          <select class="select" aria-label="فیلتر نوع سؤال" data-bank-type>
+            <option value="">همهٔ نوع‌ها</option>
+            {% for value, label in question_types %}
+              <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <p class="bank-picker__count" data-bank-count></p>
+        <div class="bank-picker" data-bank-results aria-live="polite"></div>
+        <div class="empty-state bank-picker__empty" data-bank-empty hidden>
+          <span class="empty-state__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-book"></use></svg></span>
+          <h3>سؤالی پیدا نشد</h3>
+          <p>در آزمون‌ساز، سؤال کامل را با دکمهٔ «ذخیره در بانک» نگه دارید تا اینجا در دسترس باشد.</p>
+        </div>
+        <button class="btn btn-ghost btn--sm" type="button" data-bank-more hidden>نمایش سؤال‌های بیشتر</button>
+      </div>
+      <div class="modal__foot">
+        <span class="bank-picker__selected" data-bank-selected>۰ انتخاب شده</span>
+        <button class="btn btn-ghost" type="button" data-modal-close>انصراف</button>
+        <button class="btn btn-primary" type="button" data-bank-add disabled><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg>افزودن به آزمون</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal--lg" id="typePickerModal" aria-labelledby="typePickerTitle">
+    <div class="modal__card">
+      <div class="modal__head">
+        <div>
+          <h2 class="modal__title" id="typePickerTitle">چه نوع سؤالی اضافه کنیم؟</h2>
+          <p class="modal__sub">۱۰ نوع سؤال برای سنجش دقیق‌تر؛ بعداً هم می‌توانید نوع را تغییر دهید.</p>
+        </div>
+        <button class="icon-btn modal__close" type="button" data-modal-close aria-label="بستن"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg></button>
+      </div>
+      <div class="modal__body">
+        <div class="type-picker" data-new-type-picker></div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn-ghost" type="button" data-modal-close>انصراف</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal--lg" id="previewModal" aria-labelledby="previewModalTitle">
+    <div class="modal__card">
+      <div class="modal__head">
+        <div>
+          <h2 class="modal__title" id="previewModalTitle">پیش‌نمایش آزمون</h2>
+          <p class="modal__sub" data-preview-sub>همان تجربهٔ دانشجو پیش از شروع آزمون؛ بدون افشای پاسخ درست.</p>
+          <div class="preview-switch" role="group" aria-label="حالت پیش‌نمایش">
+            <button class="preview-switch__btn is-active" type="button" data-preview-mode="student" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-eye"></use></svg>نمای دانشجو</button>
+            <button class="preview-switch__btn" type="button" data-preview-mode="teacher" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg>نمای معلم</button>
+          </div>
+        </div>
+        <button class="icon-btn modal__close" type="button" data-modal-close aria-label="بستن"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg></button>
+      </div>
+      <div class="modal__body">
+        <div data-preview-body></div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn-ghost" type="button" data-modal-close>بستن</button>
+        <button class="btn btn-primary" type="button" data-publish-open><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-send"></use></svg>ادامه به انتشار</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal--sm" id="publishModal" aria-labelledby="publishModalTitle">
+    <div class="modal__card">
+      <div class="modal__head">
+        <div>
+          <h2 class="modal__title" id="publishModalTitle">انتشار آزمون</h2>
+          <p class="modal__sub">بعد از انتشار، لینک آزمون برای دانشجویان فعال می‌شود.</p>
+        </div>
+        <button class="icon-btn modal__close" type="button" data-modal-close aria-label="بستن"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg></button>
+      </div>
+      <div class="modal__body">
+        <div class="start-summary">
+          <div><strong data-publish-questions>۰</strong><span>سؤال</span></div>
+          <div><strong data-publish-duration>۰</strong><span>دقیقه</span></div>
+          <div><strong data-publish-points>۰</strong><span>امتیاز</span></div>
+        </div>
+        <div class="alert alert--amber" data-publish-errors hidden>
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-triangle"></use></svg>
+          <div>
+            <strong>قبل از انتشار این موارد را کامل کنید:</strong>
+            <ul class="publish-error-list" data-publish-error-list></ul>
+          </div>
+        </div>
+        <ul class="start-rules">
+          <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-link"></use></svg>یک لینک اختصاصی برای ارسال به دانشجویان ساخته می‌شود.</li>
+          <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bar-chart"></use></svg>نتایج به‌صورت خودکار در کارنامه و داشبورد تحلیل می‌شوند.</li>
+          <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-refresh"></use></svg>می‌توانید بعداً سؤال‌ها را ویرایش و دوباره منتشر کنید.</li>
+        </ul>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn-ghost" type="button" data-modal-close>فعلاً نه</button>
+        <button class="btn btn-primary" type="button" data-confirm-publish data-mode="publish"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-send"></use></svg><span>انتشار آزمون</span></button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal--sm" id="publishedModal" aria-labelledby="publishedTitle">
+    <div class="modal__card">
+      <div class="modal__body">
+        <div class="publish-success">
+          <span class="auth-success__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-circle"></use></svg></span>
+          <h3 id="publishedTitle">آزمون منتشر شد</h3>
+          <p>لینک آزمون اکنون فعال است؛ می‌توانید آن را برای دانشجویان بفرستید و نتایج را از داشبورد دنبال کنید.</p>
+          <div class="builder-share">
+            <span dir="ltr" data-published-url>{% if public_url %}{{ public_url }}{% else %}—{% endif %}</span>
+            <button class="icon-btn" type="button" data-copy="{% if public_url %}{{ public_url }}{% endif %}" aria-label="کپی لینک آزمون"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-copy"></use></svg></button>
+          </div>
+          <div class="publish-success__actions">
+            <a class="btn btn-primary" href="{% if public_url %}{{ public_url }}{% else %}#{% endif %}" data-published-link><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-play"></use></svg>مشاهده‌ی آزمون</a>
+            <button class="btn btn-secondary" type="button" data-modal-close>بازگشت به ویرایش</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal--sm" id="deleteModal" aria-labelledby="deleteModalTitle">
+    <div class="modal__card">
+      <div class="modal__head">
+        <div>
+          <h2 class="modal__title" id="deleteModalTitle">حذف سؤال</h2>
+          <p class="modal__sub"><span data-delete-label>این سؤال</span> برای همیشه از آزمون حذف می‌شود.</p>
+        </div>
+        <button class="icon-btn modal__close" type="button" data-modal-close aria-label="بستن"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg></button>
+      </div>
+      <div class="modal__body">
+        <div class="alert alert--amber">
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-triangle"></use></svg>
+          <div><strong>این کار قابل بازگشت نیست.</strong> اگر فقط می‌خواهید ترتیب را عوض کنید، از دکمه‌های بالا و پایین استفاده کنید.</div>
+        </div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn-ghost" type="button" data-modal-close>انصراف</button>
+        <button class="btn btn-danger" type="button" data-confirm-delete><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trash"></use></svg>حذف سؤال</button>
+      </div>
+    </div>
+  </dialog>
+{% endblock %}

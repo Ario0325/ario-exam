@@ -1,0 +1,222 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static ario admin_ui log %}
+
+{% block bodyclass %}{{ block.super }} adm-dashboard{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block content %}
+{% admin_overview as stats %}
+{% admin_today as today %}
+<div id="content-main" class="adm-page adm-dash">
+
+  <section class="adm-hero" aria-labelledby="admHeroTitle">
+    <div class="adm-hero__text">
+      <span class="adm-hero__kicker">
+        <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg>
+        میزکار مدیریت
+      </span>
+      <h1 id="admHeroTitle">سلام، {% firstof user.full_name user.get_username %}</h1>
+      <p>خلاصه‌ی وضعیت پلتفرم در {{ today|jalali:"%A %d %B %Y" }}؛ همه‌چیز از یک نگاه.</p>
+      <div class="adm-hero__actions">
+        <a class="adm-btn adm-btn--light" href="{% url 'admin:Exams_Module_exam_add' %}">
+          <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg>
+          افزودن آزمون
+        </a>
+        <a class="adm-btn adm-btn--ghost-light" href="{% url 'admin:Accounts_Module_user_add' %}">
+          <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg>
+          افزودن کاربر
+        </a>
+      </div>
+    </div>
+    <div class="adm-hero__art" aria-hidden="true">
+      <span class="adm-hero__ring adm-hero__ring--one"></span>
+      <span class="adm-hero__ring adm-hero__ring--two"></span>
+      <span class="adm-hero__chip adm-hero__chip--top">
+        <svg class="adm-ico"><use href="{% static 'img/icons.svg' %}#i-clipboard"></use></svg>
+        <span><b>{{ stats.exams_published|fa_digits }}</b><small>آزمون منتشرشده</small></span>
+      </span>
+      <span class="adm-hero__chip adm-hero__chip--bottom">
+        <svg class="adm-ico"><use href="{% static 'img/icons.svg' %}#i-target"></use></svg>
+        <span><b>{{ stats.attempts|fa_digits }}</b><small>تلاش ثبت‌شده</small></span>
+      </span>
+    </div>
+  </section>
+
+  <section class="adm-stats" aria-label="آمار کلی">
+    <a class="adm-stat adm-stat--blue" href="{% url 'admin:Accounts_Module_user_changelist' %}">
+      <span class="adm-stat__icon adm-tone-blue"><svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-graduation"></use></svg></span>
+      <span class="adm-stat__body">
+        <small>دانشجویان</small>
+        <strong>{{ stats.students|fa_digits }}</strong>
+        <em>کاربر با نقش دانشجو</em>
+      </span>
+    </a>
+    <a class="adm-stat adm-stat--violet" href="{% url 'admin:Accounts_Module_user_changelist' %}">
+      <span class="adm-stat__icon adm-tone-violet"><svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg></span>
+      <span class="adm-stat__body">
+        <small>معلمان</small>
+        <strong>{{ stats.teachers|fa_digits }}</strong>
+        <em>{{ stats.staff|fa_digits }} حساب با دسترسی مدیریت</em>
+      </span>
+    </a>
+    <a class="adm-stat adm-stat--amber" href="{% url 'admin:Exams_Module_exam_changelist' %}">
+      <span class="adm-stat__icon adm-tone-amber"><svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clipboard"></use></svg></span>
+      <span class="adm-stat__body">
+        <small>آزمون‌های منتشرشده</small>
+        <strong>{{ stats.exams_published|fa_digits }}</strong>
+        <em>از مجموع {{ stats.exams_total|fa_digits }} آزمون</em>
+      </span>
+    </a>
+    <a class="adm-stat adm-stat--green" href="{% url 'admin:Attempts_Module_attempt_changelist' %}">
+      <span class="adm-stat__icon adm-tone-green"><svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-target"></use></svg></span>
+      <span class="adm-stat__body">
+        <small>تلاش‌های آزمون</small>
+        <strong>{{ stats.attempts|fa_digits }}</strong>
+        <em>امروز: {{ stats.submitted_today|fa_digits }} ارسال</em>
+      </span>
+    </a>
+    <a class="adm-stat adm-stat--rose" href="{% url 'admin:Attempts_Module_attempt_changelist' %}">
+      <span class="adm-stat__icon adm-tone-rose"><svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-pencil-line"></use></svg></span>
+      <span class="adm-stat__body">
+        <small>در انتظار تصحیح</small>
+        <strong>{{ stats.pending_review|fa_digits }}</strong>
+        <em>پاسخ‌های تشریحی بازبینی‌نشده</em>
+      </span>
+    </a>
+    <a class="adm-stat adm-stat--teal" href="{% url 'admin:Questions_Module_question_changelist' %}">
+      <span class="adm-stat__icon adm-tone-teal"><svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-help-circle"></use></svg></span>
+      <span class="adm-stat__body">
+        <small>سؤال‌ها</small>
+        <strong>{{ stats.questions|fa_digits }}</strong>
+        <em>{{ stats.classes|fa_digits }} کلاس فعال</em>
+      </span>
+    </a>
+  </section>
+
+  <div class="adm-dash__grid">
+    <section class="adm-apps" aria-labelledby="admAppsTitle">
+      <div class="adm-sectionhead">
+        <div>
+          <h2 id="admAppsTitle">بخش‌های مدیریت</h2>
+          <p>همه‌ی مدل‌ها و بخش‌های قابل مدیریت، دسته‌بندی‌شده بر اساس اپلیکیشن.</p>
+        </div>
+      </div>
+
+      <div class="adm-apps__grid">
+        {% for app in app_list %}
+          <article class="adm-app">
+            <header class="adm-app__head">
+              <span class="adm-tile adm-tone-{% admin_app_tone app.app_label %}">
+                <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{% admin_app_icon app.app_label %}"></use></svg>
+              </span>
+              <div class="adm-app__title">
+                <h3>{{ app.name }}</h3>
+                <p>{{ app.models|length|fa_digits }} مدل</p>
+              </div>
+              <a class="adm-app__more" href="{{ app.app_url }}">همه</a>
+            </header>
+            <ul class="adm-app__models">
+              {% for model in app.models %}
+                <li class="adm-model">
+                  <span class="adm-model__icon adm-tone-{% admin_model_tone model.object_name %}">
+                    <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{% admin_model_icon model.object_name %}"></use></svg>
+                  </span>
+                  <span class="adm-model__text">
+                    {% if model.admin_url %}
+                      <a href="{{ model.admin_url }}">{{ model.name }}</a>
+                    {% else %}
+                      <span>{{ model.name }}</span>
+                    {% endif %}
+                    <small>{% admin_model_count app.app_label model.object_name as count %}{% if count is None %}—{% else %}{{ count|fa_digits }} مورد{% endif %}</small>
+                  </span>
+                  <span class="adm-model__actions">
+                    {% if model.admin_url %}
+                      <a class="adm-chipbtn" href="{{ model.admin_url }}">مشاهده</a>
+                    {% endif %}
+                    {% if model.add_url %}
+                      <a class="adm-chipbtn adm-chipbtn--primary" href="{{ model.add_url }}">
+                        <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg>
+                        افزودن
+                      </a>
+                    {% endif %}
+                  </span>
+                </li>
+              {% endfor %}
+            </ul>
+          </article>
+        {% empty %}
+          <div class="adm-empty">
+            <h3>دسترسی مدیریتی نداری</h3>
+            <p>حساب تو اجازه‌ی مشاهده یا ویرایش موردی را ندارد.</p>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <aside class="adm-dash__side">
+      <section class="adm-card" aria-labelledby="admLogTitle">
+        <div class="adm-card__head">
+          <h2 id="admLogTitle">آخرین فعالیت‌ها</h2>
+          <span class="adm-card__hint">۸ رویداد اخیر</span>
+        </div>
+        {% get_admin_log 8 as admin_log for_user user %}
+        {% if admin_log %}
+          <ol class="adm-activity">
+            {% for entry in admin_log %}
+              <li class="adm-activity__item">
+                <span class="adm-activity__dot {% if entry.is_addition %}adm-tone-green{% elif entry.is_deletion %}adm-tone-rose{% else %}adm-tone-blue{% endif %}">
+                  <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{% if entry.is_addition %}i-plus{% elif entry.is_deletion %}i-trash{% else %}i-edit{% endif %}"></use></svg>
+                </span>
+                <span class="adm-activity__body">
+                  <span class="adm-activity__title">
+                    {% if entry.is_addition %}افزودن{% elif entry.is_deletion %}حذف{% else %}ویرایش{% endif %}:
+                    {% if entry.is_deletion or not entry.get_admin_url %}
+                      <b>{{ entry.object_repr }}</b>
+                    {% else %}
+                      <a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>
+                    {% endif %}
+                  </span>
+                  <small>
+                    {% if entry.content_type %}{{ entry.content_type.name }}{% endif %}
+                    <span class="adm-activity__sep">•</span>
+                    {{ entry.action_time|timesince }} پیش
+                  </small>
+                </span>
+              </li>
+            {% endfor %}
+          </ol>
+        {% else %}
+          <div class="adm-empty adm-empty--sm">
+            <p>هنوز فعالیتی ثبت نشده است؛ به‌محض ویرایش داده‌ها اینجا نمایش داده می‌شود.</p>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="adm-card" aria-labelledby="admQuickTitle">
+        <div class="adm-card__head">
+          <h2 id="admQuickTitle">دسترسی سریع</h2>
+        </div>
+        <div class="adm-quick">
+          <a class="adm-quick__item" href="{% url 'admin:Exams_Module_exam_add' %}">
+            <span class="adm-tile adm-tone-violet"><svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clipboard"></use></svg></span>
+            <span><b>آزمون جدید</b><small>ساخت و انتشار آزمون</small></span>
+          </a>
+          <a class="adm-quick__item" href="{% url 'admin:Accounts_Module_user_add' %}">
+            <span class="adm-tile adm-tone-blue"><svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg></span>
+            <span><b>کاربر جدید</b><small>افزودن دانشجو یا معلم</small></span>
+          </a>
+          <a class="adm-quick__item" href="{% url 'admin:Questions_Module_questiontemplate_changelist' %}">
+            <span class="adm-tile adm-tone-teal"><svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-layers"></use></svg></span>
+            <span><b>بانک سؤال</b><small>الگوهای ذخیره‌شده‌ی سؤال</small></span>
+          </a>
+          <a class="adm-quick__item" href="{% url 'admin:Notifications_Module_notification_changelist' %}">
+            <span class="adm-tile adm-tone-rose"><svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bell"></use></svg></span>
+            <span><b>اعلان‌ها</b><small>پیام‌های ارسالی به کاربران</small></span>
+          </a>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

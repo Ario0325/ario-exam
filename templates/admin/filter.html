@@ -1,0 +1,14 @@
+{% load i18n static %}
+<details data-filter-title="{{ title }}" open class="adm-filter">
+  <summary class="adm-filter__summary">
+    <span>{{ title }}</span>
+    <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-chevron-down"></use></svg>
+  </summary>
+  <ul class="adm-filter__list">
+    {% for choice in choices %}
+      <li{% if choice.selected %} class="selected"{% endif %}>
+        <a href="{{ choice.query_string|iriencode }}">{{ choice.display }}</a>
+      </li>
+    {% endfor %}
+  </ul>
+</details>

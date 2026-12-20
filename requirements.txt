@@ -1,0 +1,6 @@
+Django==5.2.20
+jdatetime==5.2.0
+Pillow==13.0.0
+whitenoise==6.12.0
+# PostgreSQL driver — only used when ARIO_DB_BACKEND=postgres
+psycopg[binary]==3.3.10

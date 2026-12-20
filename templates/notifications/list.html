@@ -1,0 +1,86 @@
+{% extends "base_app.html" %}
+{% load static ario %}
+
+{% block title %}اعلان‌ها | آریو{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}app-page{% endblock %}
+{% block extra_js %}<script defer src="{% static 'js/notifications.js' %}"></script>{% endblock %}
+{% block app_crumb %}اعلان‌ها{% endblock %}
+{% block app_heading %}اعلان‌ها{% endblock %}
+
+{% block app_content %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-head__title">اعلان‌های تو</h1>
+      <p class="page-head__sub"><span data-unread-count>{{ unread|fa_digits }}</span> اعلان خوانده‌نشده از میان <span data-notif-total>{{ total|fa_digits }}</span> اعلان{% if filters_active %} منطبق با فیلتر{% endif %}.</p>
+    </div>
+    <div class="page-head__actions">
+      <form method="post" action="{% url 'notifications:mark_all' %}" data-notif-read-all-form>
+        {% csrf_token %}
+        <button class="btn btn-secondary btn--sm" type="submit" data-notif-read-all{% if not unread %} disabled{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check-square"></use></svg>همه را خوانده‌شده کن</button>
+      </form>
+    </div>
+  </div>
+
+  <form class="notif-toolbar" method="get" action="{% url 'notifications:list' %}">
+    <div class="filter-chips" role="group" aria-label="فیلتر خوانده‌شدن اعلان‌ها">
+      <button class="chip{% if notif_state != 'unread' %} is-active{% endif %}" type="submit" name="state" value="all" aria-pressed="{% if notif_state != 'unread' %}true{% else %}false{% endif %}">همه</button>
+      <button class="chip{% if notif_state == 'unread' %} is-active{% endif %}" type="submit" name="state" value="unread" aria-pressed="{% if notif_state == 'unread' %}true{% else %}false{% endif %}">خوانده‌نشده</button>
+    </div>
+    <label class="sr-only" for="notifCategory">فیلتر دسته‌بندی اعلان</label>
+    <select class="select" id="notifCategory" name="category" data-auto-submit>
+      <option value="all"{% if notif_category == 'all' %} selected{% endif %}>همه‌ی دسته‌ها</option>
+      <option value="exams"{% if notif_category == 'exams' %} selected{% endif %}>آزمون‌ها و یادآوری‌ها</option>
+      <option value="results"{% if notif_category == 'results' %} selected{% endif %}>نتایج و کارنامه</option>
+      <option value="system"{% if notif_category == 'system' %} selected{% endif %}>حساب و سیستم</option>
+    </select>
+    <button class="btn btn-secondary btn--sm" type="submit">اعمال</button>
+  </form>
+
+  {% for group in groups %}
+    <section class="notif-group" data-notif-group aria-labelledby="notifGroup{{ forloop.counter }}">
+      <h2 class="notif-group__label" id="notifGroup{{ forloop.counter }}">{{ group.label }}</h2>
+
+      {% for n in group.items %}
+        <article class="notif-item{% if not n.is_read %} is-unread{% endif %}" data-notif-item data-notif-id="{{ n.pk }}">
+          <span class="notif-icon{% if n.ui.tone %} notif-icon--{{ n.ui.tone }}{% endif %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{{ n.ui.icon }}"></use></svg></span>
+          <div class="notif-body">
+            <h3 class="notif-title">{{ n.title }}<span class="badge {{ n.ui.badge_class }}">{{ n.ui.badge }}</span>{% if not n.is_read %}<span class="badge badge--outline">خوانده نشده</span>{% endif %}</h3>
+            {% if n.body %}<p class="notif-text">{{ n.body }}</p>{% endif %}
+            <div class="notif-meta">
+              <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clock"></use></svg>{% if group.key == "older" %}{{ n.created_at|jalali:"%d %B، %H:%M" }}{% else %}{{ n.created_at|jalali:"%H:%M" }}{% endif %}</span>
+              <span class="dot-sep"></span>
+              <span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{{ n.ui.kind_icon }}"></use></svg>{{ n.ui.kind_label }}</span>
+            </div>
+            {% if n.url %}<a class="notif-link" href="{{ n.url }}">مشاهده<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>{% endif %}
+          </div>
+          <div class="notif-actions">
+            {% if not n.is_read %}
+              <form method="post" action="{% url 'notifications:mark_read' n.pk %}" style="display:contents" data-notif-read-form>
+                {% csrf_token %}
+                <button class="icon-btn" type="submit" data-notif-read aria-label="علامت‌گذاری «{{ n.title }}» به‌عنوان خوانده‌شده"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg></button>
+              </form>
+            {% endif %}
+            <form method="post" action="{% url 'notifications:dismiss' n.pk %}" style="display:contents" data-notif-dismiss-form>
+              {% csrf_token %}
+              <button class="icon-btn" type="submit" data-notif-dismiss aria-label="حذف اعلان «{{ n.title }}»"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-x"></use></svg></button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+  {% endfor %}
+
+  {% if not total %}
+    <div class="notif-empty" data-notif-empty>
+      <div class="empty-state">
+        <span class="empty-state__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bell"></use></svg></span>
+        <h2>اعلانی در این دسته نیست</h2>
+        <p>{% if filters_active %}فیلترها را تغییر بده تا بقیه‌ی اعلان‌ها را ببینی.{% else %}هنوز اعلانی برای تو ثبت نشده است.{% endif %}</p>
+        {% if filters_active %}<a class="btn btn-secondary btn--sm" href="{% url 'notifications:list' %}">نمایش همه‌ی اعلان‌ها</a>{% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  {% include "partials/pager.html" with page_obj=page_obj label="اعلان‌ها" %}
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "base_auth.html" %}
+{% load static %}
+
+{% block auth_brand %}
+  <span class="eyebrow eyebrow--light"><span class="dot"></span>شروع رایگان</span>
+  <p class="auth-brand__title">اولین آزمون تو، همین‌جاست</p>
+  <p class="auth-brand__text">چه بخواهی در آزمون شرکت کنی و چه بخواهی برای دانشجویانت آزمون بسازی، همه‌چیز رایگان شروع می‌شود؛ بدون کارت بانکی، بدون تبلیغ.</p>
+  <ul class="auth-features">
+    <li><span class="auth-feature-icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-wand"></use></svg></span><div><strong>آزمون‌ساز ساده</strong>ده نوع سؤال مختلف، مرتب‌سازی با کشیدن و رها کردن.</div></li>
+    <li><span class="auth-feature-icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bar-chart"></use></svg></span><div><strong>تصحیح خودکار</strong>نمره و کارنامه‌ی تحلیلی بلافاصله آماده می‌شود.</div></li>
+    <li><span class="auth-feature-icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg></span><div><strong>همیشه رایگان</strong>بدون اشتراک و بدون پرداخت، برای همیشه.</div></li>
+  </ul>
+  <blockquote class="auth-quote">
+    <p>«ساختن آزمون با ده نوع سؤال، در کمتر از ده دقیقه انجام شد. لینک را در گروه کلاس فرستادم و نتایج همان شب روی داشبورد بود.»</p>
+    <div class="auth-quote__author">
+      <span class="avatar avatar--sm">آ.ن</span>
+      <div><strong>آزاده نوری</strong><span>مدرس ریاضی — دانشگاه تهران</span></div>
+    </div>
+  </blockquote>
+{% endblock %}
+
+{% block auth_card %}
+  <div class="auth-head">
+    <span class="eyebrow eyebrow--soft"><span class="dot"></span>ثبت‌نام رایگان</span>
+    <h1>یک حساب، دو مسیر</h1>
+    <p>در چند ثانیه حساب بساز؛ بعداً می‌توانی نقش و اطلاعات پروفایلت را تغییر دهی.</p>
+  </div>
+
+  {% if form.non_field_errors %}
+    <div class="form-alert" role="alert">
+      <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-circle"></use></svg>
+      <span>{{ form.non_field_errors.0 }}</span>
+    </div>
+  {% endif %}
+
+  <form class="auth-form" data-register-form method="post" action="{% url 'accounts:register' %}" novalidate>
+    {% csrf_token %}
+    <div class="field auth-role">
+      <span class="label" id="roleLabel">می‌خواهم در آریو…</span>
+      <div class="segmented segmented--block" role="radiogroup" aria-labelledby="roleLabel">
+        {% for value, label in form.role.field.choices %}
+          <label class="segmented__item" for="role{{ value }}">
+            <input class="sr-only" type="radio" name="role" id="role{{ value }}" value="{{ value }}"{% if form.role.value|default:'student' == value %} checked{% endif %}>
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#{% if value == 'teacher' %}i-users{% else %}i-graduation{% endif %}"></use></svg>{{ label }}
+          </label>
+        {% endfor %}
+      </div>
+      <p class="hint">معلم آزمون می‌سازد و کارنامه‌ها را می‌بیند؛ دانشجو در آزمون‌ها شرکت می‌کند. این انتخاب پنل شما را مشخص می‌کند.</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="registerName">نام و نام خانوادگی</label>
+      <div class="input-group input-group--lead">
+        <span class="input-group__lead"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-user"></use></svg></span>
+        <input class="input" id="registerName" name="full_name" type="text" autocomplete="name" placeholder="مثلاً سارا رضایی" required aria-describedby="registerNameError" value="{{ form.full_name.value|default:'' }}"{% if form.full_name.errors %} aria-invalid="true"{% endif %}>
+      </div>
+      <p class="field-error" id="registerNameError" data-field-error{% if not form.full_name.errors %} hidden{% endif %}>{{ form.full_name.errors.0|default:'' }}</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="registerEmail">ایمیل</label>
+      <div class="input-group input-group--lead">
+        <span class="input-group__lead"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-mail"></use></svg></span>
+        <input class="input" id="registerEmail" name="email" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" dir="ltr" required aria-describedby="registerEmailError" value="{{ form.email.value|default:'' }}"{% if form.email.errors %} aria-invalid="true"{% endif %}>
+      </div>
+      <p class="field-error" id="registerEmailError" data-field-error{% if not form.email.errors %} hidden{% endif %}>{{ form.email.errors.0|default:'' }}</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="registerPassword">رمز عبور</label>
+      <div class="input-group input-group--lead">
+        <span class="input-group__lead"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-lock"></use></svg></span>
+        <input class="input" id="registerPassword" name="password" type="password" autocomplete="new-password" placeholder="حداقل ۸ نویسه" required data-pw-meter aria-describedby="registerPasswordError"{% if form.password.errors %} aria-invalid="true"{% endif %}>
+        <button class="input-group__action" type="button" data-pw-toggle aria-label="نمایش رمز عبور"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-eye"></use></svg></button>
+      </div>
+      <div class="pw-meter" data-score="0" aria-hidden="true">
+        <div class="pw-bars"><span></span><span></span><span></span><span></span></div>
+        <small>قدرت رمز</small>
+      </div>
+      <p class="hint">ترکیبی از حروف بزرگ و کوچک، عدد و نماد، رمز را قوی‌تر می‌کند.</p>
+      <p class="field-error" id="registerPasswordError" data-field-error{% if not form.password.errors %} hidden{% endif %}>{{ form.password.errors.0|default:'' }}</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="registerConfirm">تکرار رمز عبور</label>
+      <div class="input-group input-group--lead">
+        <span class="input-group__lead"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-lock"></use></svg></span>
+        <input class="input" id="registerConfirm" name="confirm" type="password" autocomplete="new-password" placeholder="رمز عبور را دوباره وارد کن" required aria-describedby="registerConfirmError"{% if form.confirm.errors %} aria-invalid="true"{% endif %}>
+        <button class="input-group__action" type="button" data-pw-toggle aria-label="نمایش رمز عبور"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-eye"></use></svg></button>
+      </div>
+      <p class="field-error" id="registerConfirmError" data-field-error{% if not form.confirm.errors %} hidden{% endif %}>{{ form.confirm.errors.0|default:'' }}</p>
+    </div>
+
+    <div class="field" style="gap:6px">
+      <label class="check"><input type="checkbox" id="acceptTerms" name="terms"{% if form.terms.value %} checked{% endif %}> <span><a href="{% url 'core:home' %}#faq">قوانین استفاده</a> و سیاست حریم خصوصی آریو را خوانده‌ام و می‌پذیرم.</span></label>
+      <p class="field-error" data-terms-error{% if not form.terms.errors %} hidden{% endif %}>{{ form.terms.errors.0|default:'برای ادامه باید قوانین را بپذیری.' }}</p>
+    </div>
+
+    <div class="form-actions" style="margin-top:2px">
+      <button class="btn btn-primary btn--lg btn--block" type="submit">ساخت حساب رایگان<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></button>
+    </div>
+  </form>
+
+  <p class="auth-switch">قبلاً ثبت‌نام کرده‌ای؟ <a href="{% url 'accounts:login' %}">وارد شو</a></p>
+{% endblock %}
+
+{% block auth_foot %}
+  <span>هیچ داده‌ای فروخته نمی‌شود؛ نه تبلیغ، نه پرداخت.</span>
+  <span class="auth-foot__note"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield-check"></use></svg>رایگان برای همیشه</span>
+{% endblock %}

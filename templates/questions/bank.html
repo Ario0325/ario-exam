@@ -1,0 +1,144 @@
+{% extends "base_app.html" %}
+{% load static ario %}
+
+{% block title %}بانک سؤال | آریو{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}app-page{% endblock %}
+{% block app_crumb %}پنل معلم{% endblock %}
+{% block app_heading %}بانک سؤال{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/studio.css' %}">{% endblock %}
+{% block app_content %}
+  <div class="greeting">
+    <div>
+      <h1>بانک سؤال شخصی</h1>
+      <p><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-book"></use></svg><span>{{ total|fa_digits }} الگوی ذخیره‌شده</span><span class="dot-sep"></span>سؤال‌های تکمیل‌شده را از آزمون‌ساز ذخیره کنید و در آزمون‌های بعدی دوباره به‌کار ببرید.</p>
+    </div>
+    <div class="greeting__actions">
+      <a class="btn btn-secondary btn--sm" href="{% url 'exams:teacher_dashboard' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-home"></use></svg>داشبورد</a>
+      <a class="btn btn-primary btn--sm" href="{% url 'exams:builder_new' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg>ساخت آزمون جدید</a>
+    </div>
+  </div>
+
+  <section class="panel" aria-labelledby="csvTitle" style="margin-bottom:16px">
+    <div class="panel__head">
+      <div>
+        <h2 class="panel__title" id="csvTitle">ورود گروهی سؤال از اکسل / CSV</h2>
+        <p class="panel__sub">قالب را در اکسل پر کن و یک‌جا به بانک اضافه کن؛ هر ردیف با همان قوانین آزمون‌ساز بررسی می‌شود.</p>
+      </div>
+      <a class="btn btn-secondary btn--sm" href="{% url 'questions:csv_template' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-download"></use></svg>دانلود قالب CSV</a>
+    </div>
+    <div class="panel__body">
+      {% if import_report %}
+        <div class="alert {% if import_report.failed and not import_report.created %}alert--red{% elif import_report.failed %}alert--amber{% else %}alert--green{% endif %}" role="status">
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-{% if import_report.failed %}alert-triangle{% else %}check-circle{% endif %}"></use></svg>
+          <div>
+            <strong>{{ import_report.created|fa_digits }} سؤال اضافه شد{% if import_report.failed %}؛ {{ import_report.failed|fa_digits }} ردیف رد شد{% endif %}.</strong>
+            {% if import_report.errors %}
+              <ul class="csv-errors">
+                {% for err in import_report.errors %}<li>ردیف {{ err.row|fa_digits }}: {{ err.message }}</li>{% endfor %}
+              </ul>
+              {% if import_report.failed > import_report.errors|length %}<p class="text-xs">فقط ۲۰ خطای اول نمایش داده شده است.</p>{% endif %}
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+      <form class="csv-form" method="post" action="{% url 'questions:csv_import' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="field">
+          <label class="field__label" for="csvFile">فایل CSV (حداکثر ۱ مگابایت و {{ csv_max_rows|fa_digits }} سؤال در هر بار)</label>
+          <input class="input" id="csvFile" name="file" type="file" accept=".csv,text/csv" required>
+          <span class="field__hint">در اکسل فایل را با فرمت «CSV UTF-8» ذخیره کن. ستون‌های قالب: type, stem, topic, points, options, correct, accepts, value, tolerance, unit, pairs, items, explanation, guide, min_words, exts, max_size — نوع سؤال را می‌توانی فارسی هم بنویسی (مثلاً «تک‌گزینه‌ای»).</span>
+        </div>
+        <button class="btn btn-primary btn--sm" type="submit"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-upload"></use></svg>بارگذاری و افزودن به بانک</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="bankTitle">
+    <div class="panel__head">
+      <div>
+        <h2 class="panel__title" id="bankTitle">سؤال‌های من</h2>
+        <p class="panel__sub">جست‌وجو در متن و مبحث، فیلتر نوع سؤال و استفادهٔ مستقیم در آزمون‌ساز</p>
+      </div>
+      <a class="panel-link" href="{% url 'exams:builder_new' %}">رفتن به آزمون‌ساز<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+    </div>
+    <div class="panel__body">
+      <form class="sub-toolbar" method="get" action="{% url 'questions:bank' %}" role="search">
+        <div class="input-group">
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-search"></use></svg>
+          <input class="input" type="search" name="q" value="{{ query }}" placeholder="جست‌وجو در متن یا مبحث…" aria-label="جست‌وجوی سؤال" autocomplete="off">
+        </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <select class="select" name="type" aria-label="فیلتر نوع سؤال" data-auto-submit>
+            <option value="">همهٔ نوع‌ها</option>
+            {% for chip in type_chips %}
+              <option value="{{ chip.value }}" {% if type_value == chip.value %}selected{% endif %}>{{ chip.label }} ({{ chip.count|fa_digits }})</option>
+            {% endfor %}
+          </select>
+          <button class="btn btn-secondary btn--sm" type="submit">اعمال</button>
+          {% if query or type_value %}
+            <a class="btn btn-ghost btn--sm" href="{% url 'questions:bank' %}">پاک‌کردن فیلترها</a>
+          {% endif %}
+        </div>
+      </form>
+
+      <div class="filter-chips" style="margin-bottom:16px" aria-label="فیلتر سریع نوع سؤال">
+        <a class="chip{% if not type_value %} is-active{% endif %}" {% if not type_value %}aria-current="page"{% endif %} href="?{% query_replace type=None page=None %}">همه</a>
+        {% for chip in type_chips %}
+          {% if chip.count %}
+            <a class="chip{% if type_value == chip.value %} is-active{% endif %}" {% if type_value == chip.value %}aria-current="page"{% endif %} href="?{% query_replace type=chip.value page=None %}">{{ chip.label }}<span class="chip__count">{{ chip.count|fa_digits }}</span></a>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+      <div class="table-wrap" role="region" tabindex="0" aria-label="جدول بانک سؤال، قابل اسکرول افقی">
+        <table class="data-table">
+          <caption class="sr-only">سؤال‌های ذخیره‌شده در بانک شخصی شما</caption>
+          <thead>
+            <tr><th scope="col">سؤال</th><th scope="col">نوع</th><th scope="col">امتیاز</th><th scope="col">آخرین ویرایش</th><th scope="col"><span class="sr-only">عملیات</span></th></tr>
+          </thead>
+          <tbody>
+            {% for item in items %}
+              <tr>
+                <td>
+                  <span class="manage-exam-name">
+                    <span class="manage-exam-icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-book"></use></svg></span>
+                    <span><strong>{{ item.stem|truncatechars:90 }}</strong><span>{% if item.topic %}{{ item.topic }}{% else %}بدون مبحث{% endif %}</span></span>
+                  </span>
+                </td>
+                <td><span class="badge badge--brand">{{ item.get_type_display }}</span></td>
+                <td class="strong">{{ item.points|fa_digits }}</td>
+                <td class="muted">{{ item.updated_at|jalali:"%d %B %Y" }}</td>
+                <td>
+                  <div class="table-actions">
+                    <form method="post" action="{% url 'questions:template_delete' item.pk %}" data-confirm="الگوی «{{ item.stem|truncatechars:60 }}» از بانک حذف شود؟ آزمون‌ها و کارنامه‌های ساخته‌شده دست‌نخورده می‌مانند.">
+                      {% csrf_token %}
+                      <button class="icon-btn icon-btn--danger" type="submit" aria-label="حذف الگوی {{ item.stem|truncatechars:60 }}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-trash"></use></svg></button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5">
+                  <div class="empty-state" style="padding:32px 12px">
+                    <span class="empty-state__icon"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-book"></use></svg></span>
+                    <h3>{% if query or type_value %}سؤالی با این فیلتر پیدا نشد{% else %}هنوز سؤالی در بانک نیست{% endif %}</h3>
+                    <p>{% if query or type_value %}عبارت یا نوع دیگری را امتحان کنید؛ فیلترها را هم می‌توانید پاک کنید.{% else %}در آزمون‌ساز، سؤال کامل را با دکمهٔ «ذخیره در بانک» نگه دارید تا در آزمون‌های بعدی سریع‌تر باشد.{% endif %}</p>
+                    {% if query or type_value %}
+                      <a class="btn btn-secondary btn--sm" href="{% url 'questions:bank' %}">پاک‌کردن فیلترها</a>
+                    {% else %}
+                      <a class="btn btn-primary btn--sm" href="{% url 'exams:builder_new' %}">ساخت آزمون</a>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "partials/pager.html" with page_obj=page_obj label="بانک سؤال" %}
+    </div>
+  </section>
+{% endblock %}

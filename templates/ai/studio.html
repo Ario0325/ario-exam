@@ -1,0 +1,283 @@
+{% extends "base_app.html" %}
+{% load static ario %}
+
+{% block title %}دستیار هوش مصنوعی | آریو{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}app-page ai-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/studio.css' %}">{% endblock %}
+{% block extra_js %}<script defer src="{% static 'js/ai.js' %}"></script>{% endblock %}
+{% block app_crumb %}پنل معلم{% endblock %}
+{% block app_heading %}دستیار هوش مصنوعی{% endblock %}
+
+{% block app_content %}
+  <div class="greeting">
+    <div>
+      <h1>آزمون را با هوش مصنوعی طراحی کن</h1>
+      <p><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg><span>درخواستت را بنویس؛ هوش مصنوعی سؤال‌ها، کلید پاسخ و توضیح را می‌سازد و تو پیش از ساخت آزمون همه را می‌بینی.</span></p>
+    </div>
+    <div class="greeting__actions">
+      <a class="btn btn-secondary btn--sm" href="{% url 'exams:teacher_dashboard' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-home"></use></svg>داشبورد</a>
+      <a class="btn btn-secondary btn--sm" href="{% url 'exams:builder_new' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-edit"></use></svg>ساخت دستی آزمون</a>
+    </div>
+  </div>
+
+  {% if not ai_ready or target_notice or target_exam %}
+    <div class="ai-alerts">
+      {% if not ai_ready %}
+        <div class="alert alert--amber" role="status">
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-triangle"></use></svg>
+          <div><strong>دستیار هوش مصنوعی هنوز فعال نشده است.</strong> کلید سرویس را با نام <code dir="ltr">AI_API_KEY</code> در فایل <code dir="ltr">.env</code> قرار بده تا این بخش کار کند.</div>
+        </div>
+      {% endif %}
+      {% if target_notice %}
+        <div class="alert alert--amber" role="status">
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>
+          <div>{{ target_notice }}</div>
+        </div>
+      {% endif %}
+      {% if target_exam %}
+        <div class="alert alert--brand" role="status">
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-layers"></use></svg>
+          <div>سؤال‌های تولیدشده به آزمون «<a class="panel-link" href="{% url 'exams:manage' target_exam.slug %}">{{ target_exam.title }}</a>» افزوده می‌شوند؛ بعد از ساخت می‌توانی در آزمون‌ساز ویرایششان کنی.</div>
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if preview %}
+    <section class="panel ai-preview" aria-labelledby="aiPreviewTitle">
+      <div class="panel__head">
+        <div class="ai-heading">
+          <span class="ai-heading__icon" aria-hidden="true"><svg class="icon"><use href="{% static 'img/icons.svg' %}#i-wand"></use></svg></span>
+          <div>
+            <h2 class="panel__title" id="aiPreviewTitle">پیش‌نمایش آزمون طراحی‌شده</h2>
+            <p class="panel__sub">{{ preview_items|length|fa_digits }} سؤال آماده است{% if preview.skipped %}؛ {{ preview.skipped|fa_digits }} مورد نامعتبر یا تکراری کنار گذاشته شد{% endif %}. سؤال‌هایی را که می‌خواهی نگه دار و بقیه را بردار.</p>
+          </div>
+        </div>
+        <span class="badge badge--brand"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg>پیش‌نمایش</span>
+      </div>
+      <div class="panel__body">
+        {% if preview_error %}
+          <div class="alert alert--red" role="alert">
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-circle"></use></svg>
+            <div>{{ preview_error }}</div>
+          </div>
+        {% endif %}
+        <form method="post" action="{% url 'ai:create' %}" class="ai-create" data-ai-create>
+          {% csrf_token %}
+          <input type="hidden" name="token" value="{{ preview.token }}">
+          {% if preview_summary %}
+            <div class="ai-summary" aria-label="مشخصات آزمون">
+              {% if preview_summary.subject %}<span class="ai-summary__chip"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-book"></use></svg>{{ preview_summary.subject }}</span>{% endif %}
+              {% if preview_summary.level %}<span class="ai-summary__chip"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-graduation"></use></svg>{{ preview_summary.level }}</span>{% endif %}
+              {% if preview_summary.duration %}<span class="ai-summary__chip"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clock"></use></svg>{{ preview_summary.duration|fa_digits }} دقیقه</span>{% endif %}
+              <span class="ai-summary__chip"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-list-checks"></use></svg>{{ preview_summary.count|fa_digits }} سؤال • {{ preview_summary.points|fa_digits }} امتیاز</span>
+            </div>
+          {% endif %}
+          <div class="ai-create__meta">
+            <div class="field">
+              <label class="field__label" for="aiTitle">عنوان آزمون</label>
+              <input class="input" id="aiTitle" name="title" type="text" maxlength="180" value="{{ preview.title }}" required>
+            </div>
+            <div class="field">
+              <label class="field__label" for="aiDescription">توضیح کوتاه <small>اختیاری</small></label>
+              <input class="input" id="aiDescription" name="description" type="text" maxlength="600" value="{{ preview.description }}" placeholder="یک جمله درباره‌ی این آزمون">
+            </div>
+          </div>
+
+          <div class="ai-selectbar">
+            <label class="ai-check"><input type="checkbox" checked data-ai-select-all><span>انتخاب همه</span></label>
+            <span class="ai-selectbar__count" data-ai-selected-count aria-live="polite">{{ preview_items|length|fa_digits }} از {{ preview_items|length|fa_digits }} سؤال انتخاب شده</span>
+          </div>
+
+          <div class="ai-qlist">
+            {% for item in preview_items %}
+              <label class="ai-qcard">
+                <input class="ai-qcard__check" type="checkbox" name="selected" value="{{ item.index }}" checked data-ai-item>
+                <span class="ai-qcard__body">
+                  <span class="ai-qcard__head">
+                    <span class="ai-qcard__num">سؤال {{ item.index|fa_digits }}</span>
+                    <span class="badge badge--neutral">{{ item.type_label }}</span>
+                    {% if item.q.topic %}<span class="ai-qcard__topic">{{ item.q.topic }}</span>{% endif %}
+                    <span class="ai-qcard__points">{{ item.q.points|fa_digits }} امتیاز</span>
+                  </span>
+                  <span class="ai-qcard__stem">{{ item.q.stem }}</span>
+                  {% if item.q.type == 'single' or item.q.type == 'multi' %}
+                    <span class="ai-options">
+                      {% for option in item.q.options %}
+                        <span class="ai-option{% if option.correct %} is-correct{% endif %}">
+                          <span class="ai-option__mark" aria-hidden="true"></span>{{ option.text }}{% if option.correct %}<span class="sr-only"> (پاسخ درست)</span>{% endif %}
+                        </span>
+                      {% endfor %}
+                    </span>
+                  {% elif item.q.type == 'truefalse' %}
+                    <span class="ai-answer">پاسخ درست: <strong>{% if item.q.answer %}درست{% else %}نادرست{% endif %}</strong></span>
+                  {% elif item.q.type == 'matching' %}
+                    <span class="ai-pairs">
+                      {% for pair in item.q.pairs %}
+                        <span class="ai-pair"><span>{{ pair.left }}</span><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg><strong>{{ pair.right }}</strong></span>
+                      {% endfor %}
+                    </span>
+                  {% elif item.q.type == 'ordering' %}
+                    <ol class="ai-order">
+                      {% for entry in item.q.items %}<li>{{ entry }}</li>{% endfor %}
+                    </ol>
+                  {% else %}
+                    <span class="ai-answer">پاسخ: <strong>{{ item.answer }}</strong></span>
+                  {% endif %}
+                  {% if item.q.explanation %}
+                    <span class="ai-explanation"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg><span>توضیح: {{ item.q.explanation }}</span></span>
+                  {% endif %}
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+
+          <div class="ai-create__actions">
+            <button class="btn btn-primary" type="submit" data-ai-create-submit>
+              <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-{% if preview.target_exam %}plus{% else %}check-circle{% endif %}"></use></svg>
+              <span>{% if preview.target_exam %}افزودن به آزمون و ویرایش{% else %}ایجاد آزمون پیش‌نویس و ویرایش{% endif %}</span>
+            </button>
+            <a class="btn btn-ghost" href="{% url 'ai:studio' %}{% if preview.target_exam %}?exam={{ preview.target_exam }}{% endif %}">درخواست تازه</a>
+            <span class="ai-create__note"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>آزمون به‌صورت پیش‌نویس ساخته می‌شود و تا انتشار در دسترس دانشجویان نیست.</span>
+          </div>
+        </form>
+      </div>
+    </section>
+  {% endif %}
+
+  <div class="dashboard-grid ai-grid">
+    <section class="panel ai-composer span-8" aria-labelledby="aiFormTitle">
+      <div class="panel__head">
+        <div class="ai-heading">
+          <span class="ai-heading__icon" aria-hidden="true"><svg class="icon"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg></span>
+          <div>
+            <h2 class="panel__title" id="aiFormTitle">{% if preview %}تولید دوباره با درخواست تازه{% else %}چه آزمونی می‌خواهی؟{% endif %}</h2>
+            <p class="panel__sub">درخواستت را به زبان خودت بنویس؛ تنظیمات زیر محدوده‌ی کار را دقیق می‌کند.</p>
+          </div>
+        </div>
+      </div>
+      <div class="panel__body">
+        {% if error_message %}
+          <div class="alert alert--red ai-form__alert" role="alert">
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-circle"></use></svg>
+            <div>{{ error_message }}</div>
+          </div>
+        {% endif %}
+        <form method="post" action="{% url 'ai:generate' %}" class="ai-form" data-ai-busy="هوش مصنوعی در حال طراحی آزمون است…">
+          {% csrf_token %}
+          <input type="hidden" name="target_exam" value="{% if target_exam %}{{ target_exam.slug }}{% endif %}">
+          <div class="field">
+            <div class="ai-prompt__row">
+              <label class="field__label" for="aiPrompt">درخواست تو از هوش مصنوعی</label>
+              <span class="ai-counter" data-ai-char-count aria-hidden="true"></span>
+            </div>
+            <textarea class="textarea ai-prompt" id="aiPrompt" name="prompt" rows="4" maxlength="{{ max_prompt_chars }}" required data-ai-prompt placeholder="مثلاً: یک آزمون از فصل مشتق برای دانشجویان مهندسی طراحی کن؛ ترکیبی از تک‌گزینه‌ای، درست/نادرست، کوتاه‌پاسخ و یک سؤال تشریحی.">{{ form.prompt }}</textarea>
+            {% if errors.prompt %}<span class="field__error" role="alert">{{ errors.prompt }}</span>{% endif %}
+            <span class="field__hint">هرچه دقیق‌تر بنویسی (موضوع، فصل، سطح) نتیجه بهتر است؛ حداکثر {{ max_prompt_chars|fa_digits }} نویسه.</span>
+          </div>
+
+          <div class="ai-ideas" role="group" aria-label="ایده‌های آماده">
+            <span class="ai-ideas__label"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-zap"></use></svg>ایده‌ی آماده:</span>
+            <button class="ai-idea" type="button" data-ai-suggestion="آزمون میان‌ترم از فصل مشتق برای دانشجویان مهندسی: ۵ تک‌گزینه‌ای، ۳ درست یا نادرست و ۲ تشریحی طراحی کن.">میان‌ترم مشتق، مهندسی</button>
+            <button class="ai-idea" type="button" data-ai-suggestion="۵ سؤال کوتاه‌پاسخ از جمع و تفریق کسرها برای پایه‌ی هفتم بساز؛ سطح ساده تا متوسط.">کسرها، پایه‌ی هفتم</button>
+            <button class="ai-idea" type="button" data-ai-suggestion="آزمون جامع زبان انگلیسی سطح متوسط: ۱۰ سؤال شامل واژگان، گرامر و درک مطلب.">آزمون جامع زبان انگلیسی</button>
+          </div>
+
+          <div class="ai-form__row">
+            <div class="field">
+              <label class="field__label" for="aiCount">تعداد سؤال</label>
+              <select class="select" id="aiCount" name="count">
+                {% for n in count_options %}<option value="{{ n }}"{% if form.count == n %} selected{% endif %}>{{ n|fa_digits }} سؤال</option>{% endfor %}
+              </select>
+              {% if errors.count %}<span class="field__error" role="alert">{{ errors.count }}</span>{% endif %}
+            </div>
+            <div class="field">
+              <label class="field__label" for="aiSubject">درس</label>
+              <select class="select" id="aiSubject" name="subject">
+                {% for value, label in subjects %}<option value="{{ value }}"{% if form.subject == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="aiLevel">سطح</label>
+              <select class="select" id="aiLevel" name="level">
+                {% for value, label in levels %}<option value="{{ value }}"{% if form.level == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="aiDuration">مدت (دقیقه)</label>
+              <input class="input" id="aiDuration" name="duration" type="number" min="5" max="300" step="5" value="{{ form.duration }}" inputmode="numeric">
+            </div>
+          </div>
+
+          <fieldset class="ai-types">
+            <legend class="field__label">انواع سؤال <small>فقط انواعی را انتخاب کن که لازم داری؛ مصرف توکن کمتر می‌شود</small></legend>
+            <div class="ai-type-grid">
+              {% for choice in type_choices %}
+                <label class="ai-type-chip"><input type="checkbox" name="types" value="{{ choice.value }}"{% if choice.checked %} checked{% endif %}><span>{{ choice.label }}</span></label>
+              {% endfor %}
+            </div>
+            {% if errors.types %}<span class="field__error" role="alert">{{ errors.types }}</span>{% endif %}
+          </fieldset>
+
+          <div class="ai-form__actions">
+            <button class="btn btn-primary btn--lg" type="submit"{% if not ai_ready %} disabled{% endif %}>
+              <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg>
+              <span>{% if preview %}تولید دوباره{% else %}طراحی آزمون با هوش مصنوعی{% endif %}</span>
+            </button>
+            <span class="ai-busy" data-ai-busy-text hidden role="status"><span class="ai-busy__spinner" aria-hidden="true"></span>هوش مصنوعی در حال طراحی آزمون است؛ چند ثانیه صبر کن…</span>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <aside class="span-4 ai-side">
+      <section class="ai-usage-card" aria-labelledby="aiUsageTitle">
+        <div class="ai-usage-card__top">
+          <h2 class="ai-usage-card__title" id="aiUsageTitle"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg>مصرف امروز</h2>
+          <span class="ai-usage-card__pill">شفاف و بهینه</span>
+        </div>
+        <div class="ai-usage-card__stats">
+          <div class="ai-usage-card__stat"><strong>{{ usage.today_tokens|fa_num }}</strong><span>توکن مصرف‌شده</span></div>
+          <div class="ai-usage-card__stat"><strong>{{ usage.today_calls|fa_num }}</strong><span>درخواست</span></div>
+        </div>
+        {% if usage.daily_limit %}
+          {% widthratio usage.today_tokens usage.daily_limit 100 as used_percent %}
+          <div class="ai-meter" role="progressbar" aria-label="مصرف از سقف روزانه" aria-valuemin="0" aria-valuemax="{{ usage.daily_limit }}" aria-valuenow="{{ usage.today_tokens }}">
+            <span style="width: {{ used_percent }}%"></span>
+          </div>
+          <p class="ai-usage-card__foot">سقف روزانه: {{ usage.daily_limit|fa_num }} توکن<span class="dot-sep"></span>{{ used_percent|fa_digits }}٪ مصرف شده</p>
+        {% endif %}
+        {% if usage.recent_logs %}
+          <ul class="ai-log" aria-label="آخرین درخواست‌ها">
+            {% for log in usage.recent_logs %}
+              <li>
+                <span class="ai-log__kind"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-{% if log.kind == 'grade' %}check-circle{% else %}wand{% endif %}"></use></svg>{{ log.get_kind_display }}</span>
+                <span class="ai-log__meta">{% if log.success %}{{ log.total_tokens|fa_num }} توکن{% else %}<span class="ai-log__fail">ناموفق</span>{% endif %}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="ai-usage-card__empty">هنوز درخواستی ثبت نشده؛ اولین آزمونت را طراحی کن.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel ai-tips-panel" aria-labelledby="aiTipsTitle">
+        <div class="panel__head">
+          <div>
+            <h2 class="panel__title" id="aiTipsTitle">مصرف توکن چطور کم می‌ماند؟</h2>
+            <p class="panel__sub">هر درخواست فقط به اندازه‌ی لازم توکن می‌گیرد.</p>
+          </div>
+        </div>
+        <div class="panel__body">
+          <ul class="ai-tips">
+            <li><span class="ai-tip__icon" aria-hidden="true"><svg class="icon"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg></span><span>فقط نوع سؤال‌هایی را انتخاب کن که واقعاً لازم داری؛ راهنمای همان نوع‌ها به مدل فرستاده می‌شود.</span></li>
+            <li><span class="ai-tip__icon" aria-hidden="true"><svg class="icon"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg></span><span>خروجی همیشه JSON فشرده با کلیدهای کوتاه است؛ بدون متن اضافه یا Markdown.</span></li>
+            <li><span class="ai-tip__icon" aria-hidden="true"><svg class="icon"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg></span><span>در تصحیح، پاسخ‌های یک دانشجو دسته‌ای و در یک درخواست فرستاده می‌شوند، نه سؤال‌به‌سؤال.</span></li>
+            <li><span class="ai-tip__icon" aria-hidden="true"><svg class="icon"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg></span><span>پاسخ‌های خالی بدون فراخوانی مدل صفر می‌گیرند و فایل‌های بارگذاری‌شده برای بازبینی دستی می‌مانند.</span></li>
+          </ul>
+        </div>
+      </section>
+    </aside>
+  </div>
+{% endblock %}

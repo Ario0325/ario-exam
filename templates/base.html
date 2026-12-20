@@ -1,0 +1,66 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-static="{% get_static_prefix %}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ meta.title|default:"آریو | پلتفرم آزمون آنلاین" }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ meta.description|default:"ساخت و برگزاری آزمون آنلاین رایگان با ۱۰ نوع سؤال، تصحیح خودکار و کارنامه‌ی تحلیلی." }}{% endblock %}">
+  <meta name="robots" content="{% block robots %}{{ meta.robots|default:"index, follow" }}{% endblock %}">
+  {% block canonical %}{% if meta.canonical %}<link rel="canonical" href="{{ meta.canonical }}">{% endif %}{% endblock %}
+  <meta name="theme-color" content="#f5f7fc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#070c18" media="(prefers-color-scheme: dark)">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  {% block social_meta %}
+  <meta property="og:type" content="{{ meta.og_type|default:'website' }}">
+  <meta property="og:site_name" content="آریو">
+  <meta property="og:locale" content="fa_IR">
+  <meta property="og:title" content="{{ meta.title|default:'آریو | پلتفرم آزمون آنلاین' }}">
+  <meta property="og:description" content="{{ meta.description|default:'ساخت و برگزاری آزمون آنلاین رایگان با ۱۰ نوع سؤال، تصحیح خودکار و کارنامه‌ی تحلیلی.' }}">
+  <meta property="og:url" content="{{ meta.canonical|default:site_url }}">
+  <meta property="og:image" content="{{ site_url }}{% static 'img/art/og-cover.jpg' %}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{ meta.title|default:'آریو | پلتفرم آزمون آنلاین' }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ meta.title|default:'آریو | پلتفرم آزمون آنلاین' }}">
+  <meta name="twitter:description" content="{{ meta.description|default:'ساخت و برگزاری آزمون آنلاین رایگان با ۱۰ نوع سؤال، تصحیح خودکار و کارنامه‌ی تحلیلی.' }}">
+  <meta name="twitter:image" content="{{ site_url }}{% static 'img/art/og-cover.jpg' %}">
+  {% endblock %}
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+  <link rel="manifest" href="{% url 'core:manifest' %}">
+  <script>
+    /* theme-init, inlined: a tiny synchronous snippet that must run before first
+       paint. Inlining removes one render-blocking request from the critical path. */
+    (function () {
+      'use strict';
+      var root = document.documentElement;
+      root.classList.add('js');
+      var choice = 'light';
+      try { choice = localStorage.getItem('ario-theme') || 'light'; } catch (e) {}
+      var dark = choice === 'dark' || (choice !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', dark ? '#070c18' : '#f5f7fc');
+      try { if (localStorage.getItem('ario-rail') === '1') root.setAttribute('data-rail', '1'); } catch (e) {}
+    })();
+  </script>
+  <link rel="preload" href="{% static 'fonts/estedad-var.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  {% block shell_css %}{% endblock %}
+  {% block extra_css %}{% endblock %}
+  <script defer src="{% static 'js/app.js' %}"></script>
+  <script defer src="{% static 'js/bridge.js' %}"></script>
+  <script defer src="{% static 'js/motion.js' %}"></script>
+  {% block shell_js %}{% endblock %}
+  {% block extra_js %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="{% block skip_target %}#main{% endblock %}">پرش به محتوای اصلی</a>
+  <div id="route-progress" aria-hidden="true"></div>
+  {% block content %}{% endblock %}
+  {% include "partials/messages.html" %}
+  {% block body_end %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.sqlite3-journal
+.ruff_cache/
+*.egg-info/
+.venv/
+venv/
+
+# Django
+db.sqlite3
+/staticfiles/
+/media/
+/_test_media/
+.env
+
+# Local-only artifacts (QA isolated DB, backups, screenshots)
+/backups/
+/qa/qa.sqlite3
+/qa/qa_media/
+/qa/screenshots/
+
+# Benchmark outputs (harness scripts are tracked; data/tools are regenerated)
+/benchmark/data/
+/benchmark/_vendor/
+/benchmark/staticfiles/
+/benchmark/prod_staticfiles/
+/benchmark/bench_media/
+/benchmark/bench.sqlite3*
+/benchmark/tools/node_modules/
+
+# Agent workspace data (memory, skill references)
+/.workbuddy-ai/
+
+# OS / editor
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/

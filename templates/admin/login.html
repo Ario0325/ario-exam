@@ -1,0 +1,113 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if form.errors %}خطا در ورود | {% endif %}ورود به پنل مدیریت | آریو</title>
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <meta name="theme-color" content="#0B1530">
+  <meta name="robots" content="NONE,NOARCHIVE">
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var choice = 'light';
+      try { choice = localStorage.getItem('ario-theme') || 'light'; } catch (e) {}
+      var dark = choice === 'dark' || (choice !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+    })();
+  </script>
+  <link rel="stylesheet" href="{% static 'admin/css/ario-admin.css' %}">
+</head>
+<body class="adm adm--login">
+<main class="adm-login">
+  <section class="adm-login__brand">
+    <span class="adm-login__orb adm-login__orb--one" aria-hidden="true"></span>
+    <span class="adm-login__orb adm-login__orb--two" aria-hidden="true"></span>
+
+    <a class="adm-login__logo" href="{% url 'admin:index' %}">
+      <span class="adm-brand__mark"><img src="{% static 'img/logo-mark.svg' %}" alt="" width="28" height="28"></span>
+      <span class="adm-brand__text"><strong>آریو</strong><small>پنل مدیریت</small></span>
+    </a>
+
+    <div class="adm-login__pitch">
+      <span class="adm-login__kicker">
+        <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield-check"></use></svg>
+        کابین مدیریت آریو
+      </span>
+      <h1>مدیریتِ دقیق،<br>تصمیم‌های مطمئن.</h1>
+      <p>کاربران، آزمون‌ها، سؤال‌ها و تلاش‌های دانشجویان را از یک کابین یکپارچه ببین و مدیریت کن.</p>
+      <ul class="adm-login__features">
+        <li>
+          <span class="adm-login__ficon adm-tone-blue"><svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg></span>
+          <span><strong>مدیریت کاربران</strong><small>دانشجو، معلم و سطح دسترسی‌ها</small></span>
+        </li>
+        <li>
+          <span class="adm-login__ficon adm-tone-violet"><svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clipboard"></use></svg></span>
+          <span><strong>آزمون‌ها و سؤال‌ها</strong><small>نظارت بر انتشار و بانک سؤال</small></span>
+        </li>
+        <li>
+          <span class="adm-login__ficon adm-tone-green"><svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-target"></use></svg></span>
+          <span><strong>تلاش‌ها و تصحیح</strong><small>پیگیری پاسخ‌ها و کارنامه‌ها</small></span>
+        </li>
+      </ul>
+    </div>
+
+    <p class="adm-login__foot">آریو — پلتفرم آزمون آنلاین</p>
+  </section>
+
+  <section class="adm-login__panel">
+    <div class="adm-login__card">
+      <header class="adm-login__head">
+        <span class="adm-login__badge"><svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-lock"></use></svg></span>
+        <h2>ورود به پنل مدیریت</h2>
+        <p>برای ادامه، نام کاربری و رمز عبور مدیر را وارد کن.</p>
+      </header>
+
+      {% if form.errors and not form.non_field_errors %}
+        <div class="adm-alert adm-alert--danger" role="alert">
+          <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-circle"></use></svg>
+          <span>لطفاً خطاهای مشخص‌شده را برطرف کن.</span>
+        </div>
+      {% endif %}
+      {% for error in form.non_field_errors %}
+        <div class="adm-alert adm-alert--danger" role="alert">
+          <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-alert-circle"></use></svg>
+          <span>{{ error }}</span>
+        </div>
+      {% endfor %}
+      {% if user.is_authenticated %}
+        <div class="adm-alert adm-alert--warning" role="status">
+          <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg>
+          <span>با حساب «{{ username }}» وارد شده‌ای اما دسترسی مدیریت نداری؛ برای ورود با حساب دیگر ادامه بده.</span>
+        </div>
+      {% endif %}
+
+      <form action="{{ app_path }}" method="post" id="login-form" class="adm-loginform">
+        {% csrf_token %}
+        <div class="adm-field">
+          <label for="{{ form.username.id_for_label }}">نام کاربری</label>
+          {{ form.username }}
+          {{ form.username.errors }}
+        </div>
+        <div class="adm-field">
+          <label for="{{ form.password.id_for_label }}">رمز عبور</label>
+          {{ form.password }}
+          {{ form.password.errors }}
+          <input type="hidden" name="next" value="{{ next }}">
+        </div>
+        <button type="submit" class="adm-btn adm-btn--primary adm-btn--lg adm-loginform__submit">
+          <span>ورود به پنل</span>
+          <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg>
+        </button>
+      </form>
+
+      <div class="adm-login__links">
+        {% url 'admin_password_reset' as password_reset_url %}
+        {% if password_reset_url %}<a href="{{ password_reset_url }}">رمز عبور را فراموش کرده‌ای؟</a>{% endif %}
+        <a href="{{ site_url|default:'/' }}">بازگشت به سایت</a>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

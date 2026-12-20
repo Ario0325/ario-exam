@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block shell_css %}<link rel="stylesheet" href="{% static 'css/shell.css' %}"><link rel="stylesheet" href="{% static 'css/public.css' %}">{% endblock %}
+
+{% block content %}
+  {% include "partials/site_header.html" %}
+  {% include "partials/mobile_nav.html" %}
+  <main id="main" tabindex="-1">
+    {% block public_content %}{% endblock %}
+  </main>
+  {% include "partials/site_footer.html" %}
+{% endblock %}

@@ -1,0 +1,55 @@
+{% load static ario %}
+<aside class="sidebar" id="appSidebar" aria-label="منوی پنل {% if user.is_teacher %}معلم{% else %}دانشجو{% endif %}">
+  <div class="sidebar__brand">
+    <a class="brand" href="{% url 'core:home' %}" aria-label="آریو، صفحه اصلی">
+      <img class="brand__mark" src="{% static 'img/logo-mark.svg' %}" width="36" height="36" alt="">
+      <span class="brand__text">آریو<span class="brand__sub">ساخت و برگزاری آزمون آنلاین</span></span>
+    </a>
+  </div>
+
+  <nav class="side-nav" aria-label="منوی اصلی پنل">
+    {% if user.is_teacher %}
+      <span class="side-nav__label">فضای معلم</span>
+      <a class="side-link" href="{% url 'exams:teacher_dashboard' %}" {% if request.resolver_match.view_name == 'exams:teacher_dashboard' %}aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-home"></use></svg><span class="side-link__text">داشبورد</span></a>
+      <a class="side-link" href="{% url 'exams:manage_list' %}" {% if request.resolver_match.view_name == 'exams:manage_list' or request.resolver_match.view_name == 'exams:manage' %}aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clipboard"></use></svg><span class="side-link__text">مدیریت آزمون‌ها</span></a>
+      <a class="side-link" href="{% url 'exams:builder_new' %}" {% if request.resolver_match.view_name == 'exams:builder_new' or request.resolver_match.view_name == 'exams:builder_edit' %}aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg><span class="side-link__text">ساخت آزمون جدید</span></a>
+      <a class="side-link" href="{% url 'ai:studio' %}" {% if request.resolver_match.view_name == 'ai:studio' %}aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg><span class="side-link__text">طراحی با هوش مصنوعی</span></a>
+      <a class="side-link" href="{% url 'questions:bank' %}" {% if request.resolver_match.view_name == 'questions:bank' %}aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-book"></use></svg><span class="side-link__text">بانک سؤال</span></a>
+      <a class="side-link" href="{% url 'classes:teacher_list' %}" {% if request.resolver_match.view_name == 'classes:teacher_list' or request.resolver_match.view_name == 'classes:detail' %}aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg><span class="side-link__text">کلاس‌ها و گروه‌ها</span></a>
+      <a class="side-link" href="{% url 'exams:teacher_dashboard' %}#recent"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg><span class="side-link__text">نتایج و بازبینی</span>{% if teacher_review_count %}<span class="side-link__badge side-link__badge--soft">{{ teacher_review_count|fa_digits }}</span>{% endif %}</a>
+    {% else %}
+      <span class="side-nav__label">فضای دانشجو</span>
+      <a class="side-link" href="{% url 'attempts:student_dashboard' %}" {% if request.resolver_match.view_name == 'attempts:student_dashboard' %}aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-home"></use></svg><span class="side-link__text">داشبورد</span></a>
+      <a class="side-link" href="{% url 'exams:list' %}" {% if request.resolver_match.view_name == 'exams:list' or request.resolver_match.view_name == 'exams:detail' %}aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-clipboard"></use></svg><span class="side-link__text">فهرست آزمون‌ها</span></a>
+      <a class="side-link" href="{% url 'attempts:my_results' %}" {% if request.resolver_match.view_name == 'attempts:my_results' or request.resolver_match.view_name == 'attempts:result' %}aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bar-chart"></use></svg><span class="side-link__text">نتایج من</span></a>
+      <a class="side-link" href="{% url 'exams:list' %}?saved=1" {% if request.resolver_match.view_name == 'exams:list' and request.GET.saved == '1' %}aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bookmark"></use></svg><span class="side-link__text">ذخیره‌شده‌ها</span></a>
+      <a class="side-link" href="{% url 'classes:join' %}" {% if request.resolver_match.view_name == 'classes:join' or request.resolver_match.view_name == 'classes:detail' %}aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-users"></use></svg><span class="side-link__text">کلاس‌های من</span></a>
+    {% endif %}
+    <span class="side-nav__label">حساب</span>
+    <a class="side-link" href="{% url 'notifications:list' %}" {% if request.resolver_match.view_name == 'notifications:list' %}aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-bell"></use></svg><span class="side-link__text">اعلان‌ها</span><span class="side-link__badge" data-unread-count data-notif-badge{% if not unread_notifications %} hidden{% endif %}>{{ unread_notifications|fa_digits }}</span></a>
+    <a class="side-link" href="{% url 'accounts:settings' %}" {% if request.resolver_match.view_name == 'accounts:settings' %}aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-settings"></use></svg><span class="side-link__text">تنظیمات حساب</span></a>
+  </nav>
+
+  <div class="sidebar__spacer"></div>
+
+  <div class="sidebar__card">
+    {% if user.is_teacher %}
+      <span class="sidebar__card-icon" aria-hidden="true"><svg class="icon"><use href="{% static 'img/icons.svg' %}#i-wand"></use></svg></span>
+      <h3>آزمون بعدی‌ات را همین حالا بساز</h3>
+      <p>با چند کلیک، بانک سؤال خود را به یک برگه‌ی آماده تبدیل کن و نتایج را زنده دنبال کن.</p>
+      <a class="btn btn-soft btn--sm btn--block" href="{% url 'exams:builder_new' %}">ساخت آزمون<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+    {% else %}
+      <span class="sidebar__card-icon" aria-hidden="true"><svg class="icon"><use href="{% static 'img/icons.svg' %}#i-sparkles"></use></svg></span>
+      <h3>تمرین را شروع کن</h3>
+      <p>آزمون‌های منتشرشده را ببین و با هر تلاش، عملکرد خود را بهتر کن.</p>
+      <a class="btn btn-soft btn--sm btn--block" href="{% url 'exams:list' %}">فهرست آزمون‌ها<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg></a>
+    {% endif %}
+  </div>
+
+  <a class="sidebar-user" href="{% url 'accounts:settings' %}">
+    <span class="avatar avatar--sm {{ user.avatar_class }}">{% if user.avatar %}<img src="{{ user.avatar.url }}" alt="{{ user.full_name }}">{% else %}{{ user.initials }}{% endif %}</span>
+    <span class="sidebar-user__meta"><span class="sidebar-user__name">{{ user.full_name }}</span><span class="sidebar-user__role">{{ user.role_label }}{% if user.major %} · {{ user.major }}{% endif %}</span></span>
+    <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-chevrons-up-down"></use></svg>
+  </a>
+</aside>
+<div class="sidebar-scrim" aria-hidden="true"></div>

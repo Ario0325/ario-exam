@@ -1,0 +1,12 @@
+{% load i18n admin_urls static %}
+{% block object-tools-items %}
+  {% if has_add_permission %}
+    <li>
+      {% url cl.opts|admin_urlname:'add' as add_url %}
+      <a href="{% add_preserved_filters add_url is_popup to_field %}" class="addlink adm-btn adm-btn--primary">
+        <svg class="adm-ico" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg>
+        <span>افزودن {{ cl.opts.verbose_name }}</span>
+      </a>
+    </li>
+  {% endif %}
+{% endblock %}
